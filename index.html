@@ -1,0 +1,3085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Varangaon to Konkan & Sahyadri 17-Seater Bus Trip (Dec 19–26, 2026)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg-panel: rgba(15, 23, 42, 0.94);
+      --border-panel: rgba(148, 163, 184, 0.24);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-warm: #f59e0b;
+      --accent-green: #10b981;
+      --accent-pink: #f43f5e;
+      --accent-purple: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #0b1120;
+      color: var(--text-main);
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Compact Header */
+    header {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-panel);
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 1000;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Language Switcher */
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .lang-btn.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .live-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .telemetry-box {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border-panel);
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .telemetry-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .telemetry-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .sky-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .sky-morning { background: rgba(251, 191, 36, 0.2); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .sky-afternoon { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .sky-sunset { background: rgba(249, 115, 22, 0.25); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.5); }
+    .sky-night { background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.5); }
+
+    /* Main Map Workspace */
+    .workspace {
+      flex: 1;
+      position: relative;
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    #map {
+      flex: 1;
+      height: 100%;
+      width: 100%;
+      background: #0f172a;
+      transition: filter 0.6s ease;
+    }
+
+    body.phase-morning #map .leaflet-tile-pane { filter: brightness(1.02) saturate(1.06); }
+    body.phase-afternoon #map .leaflet-tile-pane { filter: brightness(1.04) contrast(1.02); }
+    body.phase-sunset #map .leaflet-tile-pane { filter: sepia(0.28) hue-rotate(-12deg) saturate(1.3) brightness(0.88); }
+    body.phase-night #map .leaflet-tile-pane { filter: invert(94%) hue-rotate(180deg) brightness(86%) contrast(94%); }
+    body.phase-night.hybrid-mode #map .leaflet-tile-pane { filter: brightness(0.55) contrast(1.15) saturate(0.85); }
+
+    /* Floating Compact HUD Pill on Map (Always visible, clean) */
+    .map-hud-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      padding: 5px 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .hud-sep { color: #475569; }
+
+    /* Map Layer Switcher Pill (Top Right on Mobile, Top Left on Desktop) */
+    .map-style-bar {
+      position: absolute;
+      top: 10px;
+      left: 245px;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 3px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border-panel);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .map-style-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .map-style-btn.active {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    /* Auto-Hiding Suggestion Toast Card (Appears within 50 km of a stop or during halts!) */
+    .smart-popup {
+      position: absolute;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      max-width: 440px;
+      margin: 0 auto;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 16px;
+      padding: 12px 14px;
+      z-index: 930;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+
+    .smart-popup.hidden-popup {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    .popup-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .popup-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .popup-badge.approaching {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde047;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .popup-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .popup-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .popup-close {
+      background: rgba(148, 163, 184, 0.15);
+      border: none;
+      color: #cbd5e1;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .popup-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+
+    .popup-desc {
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: #e2e8f0;
+      margin-bottom: 7px;
+    }
+
+    .popup-food-strip {
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #fde68a;
+      border-left: 3px solid #f59e0b;
+    }
+
+    /* Full Guide Drawer (Opens when user taps "Full Guide" or clicks any stop marker) */
+    .sidebar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 420px;
+      max-height: calc(100% - 28px);
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-panel);
+      border-radius: 14px;
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.58);
+      overflow: hidden;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(30, 41, 59, 0.92);
+      border-bottom: 1px solid var(--border-panel);
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-panel);
+      background: rgba(15, 23, 42, 0.85);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .sidebar-content {
+      padding: 13px 15px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+
+    .stop-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    .stop-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .stop-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 11px;
+      flex-wrap: wrap;
+    }
+
+    .gmaps-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+    }
+
+    .info-block {
+      background: rgba(30, 41, 59, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .info-block h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-warm);
+      margin-bottom: 5px;
+    }
+
+    .info-block p {
+      font-size: 13px;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+
+    .food-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(234, 88, 12, 0.14));
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .food-banner-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #fbbf24;
+      margin-bottom: 3px;
+    }
+
+    .food-banner-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .menu-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .menu-pill {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .resto-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+    }
+
+    .resto-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .resto-name { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+    .resto-price { font-size: 11px; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+    .resto-dish { font-size: 12px; color: #cbd5e1; line-height: 1.42; }
+
+    .hotel-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .hotel-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    .hotel-night-badge { background: rgba(167, 139, 250, 0.2); color: #ddd6fe; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .hotel-price-tag { color: #6ee7b7; font-size: 11.5px; font-weight: 700; }
+    .hotel-name { font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 4px; }
+    .hotel-desc { font-size: 12.5px; line-height: 1.45; color: #cbd5e1; }
+
+    .suggestion-list { list-style: none; padding-left: 0; }
+    .suggestion-list li { font-size: 12.5px; line-height: 1.45; color: #e2e8f0; padding: 4px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.15); }
+    .suggestion-list li:last-child { border-bottom: none; }
+
+    .filter-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip { background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border-panel); color: var(--text-muted); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+    .chip.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .stop-list-item { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; margin-bottom: 6px; cursor: pointer; background: rgba(30, 41, 59, 0.45); }
+    .stop-list-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .stop-list-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+    .stop-list-name { font-size: 13px; font-weight: 600; color: #f1f5f9; }
+
+    /* Clean Bottom Playback Bar */
+    footer {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-panel);
+      padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border-panel);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 33px;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .btn-guide {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      min-width: 80px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      height: 8px;
+    }
+
+    .day-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .day-pills::-webkit-scrollbar { display: none; }
+
+    .day-pill {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border-panel);
+      color: #cbd5e1;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .day-pill.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    /* Custom Moving Bus Marker */
+    .bus-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 175px;
+      pointer-events: none;
+    }
+
+    .bus-time-badge {
+      background: rgba(15, 23, 42, 0.95);
+      color: #fde047;
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.78);
+      margin-bottom: 4px;
+    }
+
+    .bus-time-badge.halt { color: #6ee7b7; border-color: #10b981; }
+    .bus-time-badge.parked { color: #c7d2fe; border-color: #818cf8; }
+
+    .bus-marker-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f59e0b;
+      color: #0f172a;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.95);
+    }
+
+    .bus-marker-wrap.halt { background: #10b981; box-shadow: 0 0 18px rgba(16, 185, 129, 0.95); }
+    .bus-marker-wrap.parked { background: #6366f1; box-shadow: 0 0 18px rgba(99, 102, 241, 0.9); }
+
+    .spot-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Auto-Hide Extra Controls While Bus Is Playing */
+    body.is-playing .hide-on-play {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(-6px);
+    }
+
+    /* Mobile Optimization: Full-Screen Map First! */
+    @media (max-width: 768px) {
+      .brand p, .live-telemetry, .leaflet-control-zoom {
+        display: none !important;
+      }
+      .brand-badge {
+        display: none;
+      }
+      .brand h1 {
+        font-size: 13.5px;
+      }
+      .map-style-bar {
+        top: 46px;
+        left: 10px;
+      }
+      .smart-popup {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        padding: 10px 12px;
+      }
+      /* Full Guide Drawer starts hidden on mobile so map takes 80%+ of the screen */
+      .sidebar {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 76%;
+        max-height: 82%;
+        border-radius: 18px 18px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+      }
+      .sidebar.mobile-closed {
+        transform: translateY(105%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      /* When playing on mobile, collapse day pills so map gets maximum height */
+      body.is-playing .day-pills {
+        display: none;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .smart-popup {
+        left: 14px;
+        right: auto;
+        width: 390px;
+      }
+      .drawer-header {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="phase-afternoon">
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge" id="ui-bus-badge">17-SEATER BUS</div>
+      <div style="min-width:0;">
+        <h1 id="ui-main-title">Varangaon → Sahyadri & Konkan Coast</h1>
+        <p id="ui-sub-title">Dec 19 (3:00 PM) to Dec 26 (11:30 AM) • Live Dynamic Food & Explore Guide</p>
+      </div>
+    </div>
+
+    <!-- Desktop Telemetry (hidden on mobile in favor of clean floating map HUD) -->
+    <div class="live-telemetry">
+      <div class="telemetry-box">
+        <span class="telemetry-label" id="lbl-day">Day & Date</span>
+        <span class="telemetry-value" id="ui-day">Day 1 • Dec 19</span>
+      </div>
+      <div class="telemetry-box">
+        <span class="telemetry-label" id="lbl-clock">Clock</span>
+        <span class="telemetry-value" id="ui-time">03:00 PM</span>
+      </div>
+      <div class="telemetry-box">
+        <span class="telemetry-label" id="lbl-dist">Distance</span>
+        <span class="telemetry-value" id="ui-km">0 / 1,350 km</span>
+      </div>
+      <div class="sky-pill sky-afternoon" id="ui-sky">
+        <span id="ui-sky-icon">☀️</span>
+        <span id="ui-sky-text">Afternoon</span>
+      </div>
+    </div>
+
+    <!-- Top Language Switcher -->
+    <div class="lang-switcher" role="group" aria-label="Language Switcher">
+      <button class="lang-btn active" id="lang-en" onclick="setLanguage('en')">English</button>
+      <button class="lang-btn" id="lang-hi" onclick="setLanguage('hi')">हिंदी</button>
+      <button class="lang-btn" id="lang-mr" onclick="setLanguage('mr')">मराठी</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div id="map"></div>
+
+    <!-- Compact Floating Map HUD Pill (Day • Time • KM • Sky) -->
+    <div class="map-hud-pill">
+      <span id="hud-day" style="color:#38bdf8;">Day 1 • Dec 19</span>
+      <span class="hud-sep">•</span>
+      <span id="hud-km">0 km</span>
+      <span class="hud-sep">•</span>
+      <span id="hud-sky">☀️ Afternoon</span>
+    </div>
+
+    <!-- Map Layer Switcher (Auto-hides while playing to keep map clean) -->
+    <div class="map-style-bar hide-on-play">
+      <button class="map-style-btn active" id="style-roadmap" onclick="setGoogleMapStyle('roadmap')">Map</button>
+      <button class="map-style-btn" id="style-hybrid" onclick="setGoogleMapStyle('hybrid')">Satellite</button>
+      <button class="map-style-btn" id="style-terrain" onclick="setGoogleMapStyle('terrain')">Terrain</button>
+    </div>
+
+    <!-- Smart Auto-Popup Card: Appears automatically within 50 km of a stop or during halts! -->
+    <div class="smart-popup" id="smart-popup">
+      <div class="popup-top-row">
+        <span class="popup-badge" id="popup-badge">DAY 1 • DEPARTURE</span>
+        <div class="popup-actions">
+          <button class="popup-btn" id="popup-more-btn" onclick="openFullDrawer('tips')">🍽️ Food & Details</button>
+          <button class="popup-close" onclick="dismissPopup()" title="Hide">✕</button>
+        </div>
+      </div>
+      <div class="popup-title" id="popup-title">Varangaon (Start Point)</div>
+      <div class="popup-desc" id="popup-desc">03:00 PM departure via Jalgaon and Ajanta Ghat.</div>
+      <div class="popup-food-strip" id="popup-food">🍽️ Khandeshi Shev Bhaji, Varan Batti & Ajanta Ghat Chai</div>
+    </div>
+
+    <!-- Full Guide Drawer (Hidden by default on mobile so map has 80%+ screen space!) -->
+    <aside class="sidebar mobile-closed" id="sidebar">
+      <div class="drawer-header">
+        <span style="font-size:12px; font-weight:700; color:#38bdf8;" id="drawer-title-lbl">Complete Trip & Food Guide</span>
+        <button class="popup-btn" onclick="closeFullDrawer()">✕ Back to Map</button>
+      </div>
+
+      <div class="sidebar-tabs">
+        <button class="tab-btn active" id="tab-current" onclick="switchTab('current')">Details</button>
+        <button class="tab-btn" id="tab-tips" onclick="switchTab('tips')">Food Guide</button>
+        <button class="tab-btn" id="tab-hotels" onclick="switchTab('hotels')">Stays (7N)</button>
+        <button class="tab-btn" id="tab-all" onclick="switchTab('all')">All 23 Stops</button>
+      </div>
+
+      <!-- Tab 1: Detailed View -->
+      <div class="sidebar-content" id="panel-current">
+        <span class="stop-tag" id="card-category">DAY 1 • DEPARTURE</span>
+        <h2 class="stop-title" id="card-title">Varangaon (Start Point)</h2>
+        <div class="stop-meta">
+          <span id="card-time">Dec 19, 03:00 PM</span>
+          <span>•</span>
+          <span id="card-highway">NH-53 → NH-753F</span>
+        </div>
+
+        <div class="action-row">
+          <a id="btn-gmaps-spot" class="gmaps-link" href="#" target="_blank" rel="noopener">📍 Google Maps</a>
+          <a id="btn-gmaps-dir" class="gmaps-link" href="#" target="_blank" rel="noopener">🧭 Next Leg Route</a>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-activity">Explore & Halt Window (Bus Pauses Here)</h4>
+          <p id="card-activity"></p>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-food">Quick Meal & Stay Summary</h4>
+          <p id="card-food"></p>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-sug">Suggested Nearby Add-Ons & Group Tips</h4>
+          <ul class="suggestion-list" id="card-suggestions"></ul>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-next">Next Driving Leg Ahead</h4>
+          <p id="card-next"></p>
+        </div>
+      </div>
+
+      <!-- Tab 2: Live Auto-Updating Famous Food Guide -->
+      <div class="sidebar-content" id="panel-tips" style="display: none;">
+        <div class="food-banner">
+          <div class="food-banner-label" id="fg-stage-label">LIVE FOOD GUIDE • CURRENT STOP</div>
+          <div class="food-banner-title" id="fg-region-title">Khandesh & Ajanta Highway</div>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-fg-dishes">Must-Try Famous Local Dishes & Specialties</h4>
+          <div class="menu-pills" id="fg-dishes"></div>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-fg-restos">Famous Restaurants & Famous Menu Items Here</h4>
+          <div id="fg-restaurants"></div>
+        </div>
+
+        <div class="info-block">
+          <h4 id="hdr-fg-upnext">Up Next on the Highway (Preview Ahead)</h4>
+          <p id="fg-upcoming" style="font-size:12.5px; color:#cbd5e1;"></p>
+        </div>
+      </div>
+
+      <!-- Tab 3: Night-by-Night Budget Hotel Stays -->
+      <div class="sidebar-content" id="panel-hotels" style="display: none;"></div>
+
+      <!-- Tab 4: All Stops with Category Filter -->
+      <div class="sidebar-content" id="panel-all" style="display: none;">
+        <div class="filter-chips" id="filter-chips"></div>
+        <div id="stops-list-container"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="timeline-row">
+      <button class="btn btn-primary" id="btn-play" onclick="togglePlay()">▶ Play</button>
+      <button class="btn" id="btn-speed" onclick="cycleSpeed()">0.5x</button>
+      <input type="range" id="timeline-slider" min="0" max="9870" value="0" step="5" oninput="onScrub(this.value)" />
+      <button class="btn hide-on-play" id="btn-reset-zoom" onclick="fitFullRoute()">Overview</button>
+      <button class="btn btn-guide" id="btn-open-guide" onclick="openFullDrawer('current')">☰ Guide</button>
+    </div>
+
+    <div class="day-pills" id="day-pills-container"></div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const TRIP_START_EPOCH = new Date("2026-12-19T15:00:00").getTime();
+    let currentLang = "en";
+
+    const UI_STRINGS = {
+      en: {
+        busBadge: "17-SEATER BUS",
+        mainTitle: "Varangaon → Sahyadri & Konkan Coast",
+        subTitle: "Dec 19 (3:00 PM) to Dec 26 (11:30 AM) • Live Dynamic Food & Explore Guide",
+        lblDay: "Day & Date",
+        lblClock: "Clock",
+        lblDist: "Distance",
+        lblStatus: "Status",
+        skyMorning: "Morning",
+        skyAfternoon: "Afternoon",
+        skySunset: "Sunset / Dusk",
+        skyNight: "Night Rest (Parked)",
+        mapBtn: "Map",
+        satBtn: "Satellite",
+        terBtn: "Terrain",
+        roadLoading: "🛣️ Loading Roads...",
+        roadReady: "🛣️ Following Real Roads",
+        roadOffline: "📍 Offline Route Mode",
+        sheetHint: "Trip Details & Food",
+        sheetExpand: "▲ Expand Details",
+        sheetMinimize: "▼ Minimize",
+        tabDetails: "Details",
+        tabFood: "Food Guide",
+        tabStays: "Stays (7N)",
+        tabStops: "All 23 Stops",
+        gmapsSpot: "📍 Google Maps",
+        gmapsDir: "🧭 Next Leg Route",
+        hdrActivity: "Explore & Halt Window (Bus Pauses Here)",
+        hdrFood: "Quick Meal & Stay Summary",
+        hdrSug: "Suggested Nearby Add-Ons & Group Tips",
+        hdrNext: "Next Driving Leg Ahead",
+        hdrFgDishes: "Must-Try Famous Local Dishes & Specialties",
+        hdrFgRestos: "Famous Restaurants & Famous Menu Items Here",
+        hdrFgUpnext: "Up Next on the Highway (Preview Ahead)",
+        fgCurrentStop: (day, halt) => `CURRENT STOP • DAY ${day} (${halt.toUpperCase()})`,
+        fgApproaching: (day) => `APPROACHING NEXT STOP • DAY ${day}`,
+        fgFamousFor: "Famous for:",
+        fgEndMsg: "Final destination reached! Enjoy homemade Khandeshi celebration food in Varangaon.",
+        statusDeparture: "At Departure",
+        statusHome: "Arrived Home",
+        statusDriving: (dest) => `Driving → ${dest}`,
+        badgeStart: "Start",
+        badgeHome: "Home!",
+        badgeDriving: "Driving",
+        nextLegFmt: (name, km, dep, arr) => `${name} (+${km} km • Depart ${dep} → Arrive ${arr})`,
+        endJourneyMsg: "Home reached in Varangaon! End of 8-day journey.",
+        playBtn: "▶ Play",
+        pauseBtn: "⏸ Pause",
+        followOn: "Follow: ON",
+        followOff: "Follow: OFF",
+        fullRouteBtn: "Full Route", nearStopBanner: (name, kmLeft) => `Within ${kmLeft} km of ${name}!`,
+        dayWord: "Day",
+        dayDates: ["Dec 19", "Dec 20", "Dec 21", "Dec 22", "Dec 23", "Dec 24", "Dec 25", "Dec 26"],
+        filters: { all: "All (23)", stay: "Night Stays", temple: "Temples", hill: "Hills & Forts", beach: "Konkan Coast" }
+      },
+      hi: {
+        busBadge: "17-सीटर बस",
+        mainTitle: "वरणगांव → सह्याद्री और कोंकण तट यात्रा",
+        subTitle: "19 दिसंबर (दोपहर 3:00) से 26 दिसंबर (सुबह 11:30) • लाइव यात्रा और प्रसिद्ध भोजन गाइड",
+        lblDay: "दिन और तारीख",
+        lblClock: "समय",
+        lblDist: "कुल दूरी",
+        lblStatus: "स्थिति",
+        skyMorning: "सुबह",
+        skyAfternoon: "दोपहर",
+        skySunset: "सूर्यास्त / शाम",
+        skyNight: "रात्रि विश्राम (पार्क)",
+        mapBtn: "मैप",
+        satBtn: "सैटेलाइट",
+        terBtn: "पहाड़ / घाट",
+        roadLoading: "🛣️ सड़क मार्ग लोड हो रहा है...",
+        roadReady: "🛣️ असली सड़क मार्ग पर",
+        roadOffline: "📍 ऑफ़लाइन रूट मोड",
+        sheetHint: "यात्रा विवरण और भोजन",
+        sheetExpand: "▲ विवरण देखें",
+        sheetMinimize: "▼ छोटा करें",
+        tabDetails: "विवरण",
+        tabFood: "प्रसिद्ध भोजन",
+        tabStays: "होटल (7 रात)",
+        tabStops: "सभी 23 स्टॉप",
+        gmapsSpot: "📍 गूगल मैप्स",
+        gmapsDir: "🧭 अगला रास्ता",
+        hdrActivity: "घूमने और रुकने का समय (यहाँ बस रुकेगी)",
+        hdrFood: "भोजन और ठहरने का संक्षिप्त विवरण",
+        hdrSug: "आस-पास के सुझाव और ग्रुप टिप्स",
+        hdrNext: "अगला सफर",
+        hdrFgDishes: "यहाँ के प्रसिद्ध स्थानीय व्यंजन और खासियत",
+        hdrFgRestos: "प्रसिद्ध रेस्टोरेंट और उनका मशहूर मेन्यू",
+        hdrFgUpnext: "हाईवे पर आगे क्या खास है",
+        fgCurrentStop: (day, halt) => `वर्तमान पड़ाव • दिन ${day} (${halt})`,
+        fgApproaching: (day) => `अगला पड़ाव आ रहा है • दिन ${day}`,
+        fgFamousFor: "यहाँ का मशहूर:",
+        fgEndMsg: "आप अपने घर वरणगांव पहुँच गए हैं! परिवार के साथ खानदेशी भोजन का आनंद लें।",
+        statusDeparture: "प्रस्थान के लिए तैयार",
+        statusHome: "घर पहुँच गए",
+        statusDriving: (dest) => `रास्ते में → ${dest}`,
+        badgeStart: "शुरुआत",
+        badgeHome: "घर पहुंचे!",
+        badgeDriving: "सफर जारी",
+        nextLegFmt: (name, km, dep, arr) => `${name} (+${km} किमी • प्रस्थान ${dep} → आगमन ${arr})`,
+        endJourneyMsg: "वरणगांव घर पहुँच गए! 8 दिनों की सुखद यात्रा समाप्त।",
+        playBtn: "▶ चलाएं",
+        pauseBtn: "⏸ रोकें",
+        followOn: "फॉलो: चालू",
+        followOff: "फॉलो: बंद",
+        fullRouteBtn: "पूरा रूट", nearStopBanner: (name, kmLeft) => `${name} सिर्फ ${kmLeft} किमी दूर!`,
+        dayWord: "दिन",
+        dayDates: ["19 दिसं", "20 दिसं", "21 दिसं", "22 दिसं", "23 दिसं", "24 दिसं", "25 दिसं", "26 दिसं"],
+        filters: { all: "सभी (23)", stay: "रात्रि विश्राम", temple: "मंदिर", hill: "पहाड़ व किले", beach: "कोंकण तट" }
+      },
+      mr: {
+        busBadge: "१७-सीटर बस",
+        mainTitle: "वरणगाव → सह्याद्री आणि कोकण किनारा सहल",
+        subTitle: "१९ डिसें (दुपारी ३:००) ते २६ डिसें (सकाळी ११:३०) • लाईव्ह प्रवास व प्रसिद्ध खाद्यपदार्थ मार्गदर्शक",
+        lblDay: "दिवस व तारीख",
+        lblClock: "वेळ",
+        lblDist: "एकूण अंतर",
+        lblStatus: "सद्यस्थिती",
+        skyMorning: "सकाळ",
+        skyAfternoon: "दुपार",
+        skySunset: "सूर्यास्त / संध्याकाळ",
+        skyNight: "रात्रीचा मुक्काम (पार्क)",
+        mapBtn: "नकाशा",
+        satBtn: "सॅटेलाइट",
+        terBtn: "घाट / डोंगर",
+        roadLoading: "🛣️ रस्ता लोड होत आहे...",
+        roadReady: "🛣️ प्रत्यक्ष रस्त्यानुसार प्रवास",
+        roadOffline: "📍 ऑफलाइन मार्ग",
+        sheetHint: "प्रवास माहिती व जेवण",
+        sheetExpand: "▲ सविस्तर पहा",
+        sheetMinimize: "▼ लहान करा",
+        tabDetails: "माहिती",
+        tabFood: "प्रसिद्ध खाद्यपदार्थ",
+        tabStays: "मुक्काम (७ रात्री)",
+        tabStops: "सर्व २३ थांबे",
+        gmapsSpot: "📍 गुगल मॅप्स",
+        gmapsDir: "🧭 पुढचा रस्ता",
+        hdrActivity: "फिरण्याची व थांबण्याची वेळ (येथे बस थांबेल)",
+        hdrFood: "जेवण व मुक्कामाचा तपशील",
+        hdrSug: "जवळपासची ठिकाणे व ग्रुपसाठी टिप्स",
+        hdrNext: "पुढचा प्रवास",
+        hdrFgDishes: "येथील प्रसिद्ध स्थानिक पदार्थ आणि खासियत",
+        hdrFgRestos: "प्रसिद्ध हॉटेल्स आणि त्यांचा खास मेनू",
+        hdrFgUpnext: "महामार्गावर पुढे काय खास आहे",
+        fgCurrentStop: (day, halt) => `सध्याचा थांबा • दिवस ${day} (${halt})`,
+        fgApproaching: (day) => `पुढचा थांबा येत आहे • दिवस ${day}`,
+        fgFamousFor: "येथील प्रसिद्ध:",
+        fgEndMsg: "आपण आपल्या घरी वरणगाव येथे पोहोचला आहात! घरच्या खानदेशी जेवणाचा आनंद घ्या.",
+        statusDeparture: "निघण्यास तयार",
+        statusHome: "घरी पोहोचलो",
+        statusDriving: (dest) => `प्रवास सुरू → ${dest}`,
+        badgeStart: "सुरुवात",
+        badgeHome: "घरी पोहोचलो!",
+        badgeDriving: "प्रवास सुरू",
+        nextLegFmt: (name, km, dep, arr) => `${name} (+${km} किमी • सुटण्याची वेळ ${dep} → पोहोचण्याची वेळ ${arr})`,
+        endJourneyMsg: "वरणगाव येथे घरी सुखरूप पोहोचलो! ८ दिवसांची सहल पूर्ण.",
+        playBtn: "▶ सुरू करा",
+        pauseBtn: "⏸ थांबवा",
+        followOn: "फॉलो: सुरू",
+        followOff: "फॉलो: बंद",
+        fullRouteBtn: "पूर्ण मार्ग", nearStopBanner: (name, kmLeft) => `${name} फक्त ${kmLeft} किमी अंतरावर!`,
+        dayWord: "दिवस",
+        dayDates: ["१९ डिसें", "२० डिसें", "२१ डिसें", "२२ डिसें", "२३ डिसें", "२४ डिसें", "२५ डिसें", "२६ डिसें"],
+        filters: { all: "सर्व (२३)", stay: "रात्रीचा मुक्काम", temple: "मंदिरे", hill: "डोंगर व किल्ले", beach: "कोकण किनारा" }
+      }
+    };
+
+    
+
+    const HOTELS_HTML = {
+      en: `
+        <div class="info-block" style="border-color: rgba(16, 185, 129, 0.4);">
+          <h4>Night 1 Stay at Morgaon • Zero Driving 12:00 AM – 5:00 AM</h4>
+          <p>The bus parks every night before midnight and never drives between 12:00 AM and 5:00 AM.</p>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">Night 1 • Dec 19 (11:45 PM – 6:30 AM)</span><span class="hotel-price-tag">~₹700–₹1,200 / room</span></div>
+          <div class="hotel-name">Morgaon Temple Bhakt Niwas & Budget Lodges</div>
+          <div class="hotel-desc">• <strong>Budget Picks:</strong> <em>Chinchwad Devasthan Bhakt Niwas (Morgaon)</em>, <em>Hotel Mayureshwar Executive</em>, or budget lodges on Morgaon–Supa road with bus parking.<br>• <strong>Why here:</strong> Wake up at 6:30 AM right beside Shri Mayureshwar Temple with zero early-morning bus travel.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">Night 2 • Dec 20 (07:30 PM – 09:00 AM)</span><span class="hotel-price-tag">~₹1,200–₹1,800 / room</span></div>
+          <div class="hotel-name">Wai / Panchgani Foothills Budget Stay</div>
+          <div class="hotel-desc">• <strong>Budget Picks:</strong> <em>Hotel Shivraj</em> / <em>Hotel Indrayani</em> (Wai–Pachwad Rd) or <em>Hotel Millennium Park</em> / budget cottages in Panchgani.<br>• <strong>Group Tip:</strong> Staying slightly before Panchgani main bazaar saves ~30% and offers wide bus parking.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">Night 3 • Dec 21 (08:00 PM – 08:30 AM)</span><span class="hotel-price-tag">~₹1,500–₹2,200 / room</span></div>
+          <div class="hotel-name">Mahabaleshwar Budget Group Hotel</div>
+          <div class="hotel-desc">• <strong>Budget Picks:</strong> <em>MTDC Holiday Resort Mahabaleshwar</em> (dormitories & budget rooms), <em>Hotel Sahyadri</em>, or <em>Hotel Dreamland</em>.<br>• <strong>Group Tip:</strong> Book 4–5 triple/quad rooms or a group dormitory block ahead for December peak dates.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">Nights 4 & 5 • Dec 22 & 23</span><span class="hotel-price-tag">~₹1,000–₹1,600 / room</span></div>
+          <div class="hotel-name">Ladghar / Karde Beach Homestays & Resorts</div>
+          <div class="hotel-desc">• <strong>Budget Picks:</strong> <em>Sagar Sawali Beach Resort</em> (Ladghar), <em>Swapnanagari / Kokan Gharte Homestay</em>, or <em>Hotel Abhishek</em> (Dapoli).<br>• <strong>Group Tip:</strong> Konkan beach homestays include home-cooked dinner & breakfast thali packages.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">Night 6 • Dec 24 (08:00 PM – 06:00 AM)</span><span class="hotel-price-tag">~₹1,000–₹1,500 / room</span></div>
+          <div class="hotel-name">Anjarle Homestay or Dapoli Town</div>
+          <div class="hotel-desc">• <strong>Budget Picks:</strong> <em>Suruchi Bhojnalay & Homestay</em> (Anjarle) or <em>Hotel Sadhana Executive / Volga Residency</em> (Dapoli town).</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">Night 7 • Dec 25 (10:30 PM – 06:30 AM)</span><span class="hotel-price-tag">~₹900–₹1,400 / room</span></div>
+          <div class="hotel-name">Chhatrapati Sambhajinagar Highway Hotel</div>
+          <div class="hotel-desc">• <strong>Budget Picks:</strong> Budget highway hotels along Chhatrapati Sambhajinagar bypass (Waluj / Cidco stretch).</div>
+        </div>
+      `,
+      hi: `
+        <div class="info-block" style="border-color: rgba(16, 185, 129, 0.4);">
+          <h4>पहली रात मोरगांव में • रात 12:00 से सुबह 5:00 तक बस नहीं चलेगी</h4>
+          <p>हर रात 12 बजे से पहले बस होटल पर पार्क हो जाएगी ताकि ड्राइवर और सभी 17 यात्रियों को पूरी नींद मिले।</p>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात 1 • 19 दिसं (11:45 PM – 6:30 AM)</span><span class="hotel-price-tag">~₹700–₹1,200 / रूम</span></div>
+          <div class="hotel-name">मोरगांव मंदिर भक्त निवास और बजट लॉज</div>
+          <div class="hotel-desc">• <strong>बजट विकल्प:</strong> <em>चिंचवड़ देवस्थान भक्त निवास (मोरगांव)</em>, <em>होटल मयूरेश्वर एग्जीक्यूटिव</em> या मोरगांव–सुपा रोड के लॉज।<br>• <strong>फायदा:</strong> सुबह 6:30 बजे सीधे मंदिर के पास उठकर बिना भागदौड़ दर्शन कर सकते हैं।</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात 2 • 20 दिसं (07:30 PM – 09:00 AM)</span><span class="hotel-price-tag">~₹1,200–₹1,800 / रूम</span></div>
+          <div class="hotel-name">वाई / पंचगनी बजट ग्रुप स्टे</div>
+          <div class="hotel-desc">• <strong>बजट विकल्प:</strong> <em>होटल शिवराज</em> / <em>होटल इंद्रायणी</em> (वाई–पाचवड रोड) या <em>होटल मिलेनियम पार्क</em> / पंचगनी बजट कॉटेज।</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात 3 • 21 दिसं (08:00 PM – 08:30 AM)</span><span class="hotel-price-tag">~₹1,500–₹2,200 / रूम</span></div>
+          <div class="hotel-name">महाबलेश्वर बजट ग्रुप होटल</div>
+          <div class="hotel-desc">• <strong>बजट विकल्प:</strong> <em>MTDC हॉलिडे रिसॉर्ट महाबलेश्वर</em> (डॉर्मिटरी और बजट रूम), <em>होटल सह्याद्री</em> या <em>होटल ड्रीमलैंड</em>।</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात 4 और 5 • 22 व 23 दिसं</span><span class="hotel-price-tag">~₹1,000–₹1,600 / रूम</span></div>
+          <div class="hotel-name">लाडघर / कर्दे बीच होमस्टे और रिसॉर्ट</div>
+          <div class="hotel-desc">• <strong>बजट विकल्प:</strong> <em>सागर सावली बीच रिसॉर्ट</em> (लाडघर), <em>स्वप्ननगरी / कोकण घरटे होमस्टे</em> या <em>होटल अभिषेक</em> (दापोली)।</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात 6 • 24 दिसं (08:00 PM – 06:00 AM)</span><span class="hotel-price-tag">~₹1,000–₹1,500 / रूम</span></div>
+          <div class="hotel-name">आंजर्ले होमस्टे या दापोली शहर</div>
+          <div class="hotel-desc">• <strong>बजट विकल्प:</strong> <em>सुरुचि भोजनालय एंड होमस्टे</em> (आंजर्ले) या <em>होटल साधना एग्जीक्यूटिव / वोल्गा रेजीडेंसी</em> (दापोली)।</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात 7 • 25 दिसं (10:30 PM – 06:30 AM)</span><span class="hotel-price-tag">~₹900–₹1,400 / रूम</span></div>
+          <div class="hotel-name">छत्रपति संभाजीनगर हाईवे होटल</div>
+          <div class="hotel-desc">• <strong>बजट विकल्प:</strong> छत्रपति संभाजीनगर बाईपास (वालुज / सिडको हाईवे) के बजट होटल।</div>
+        </div>
+      `,
+      mr: `
+        <div class="info-block" style="border-color: rgba(16, 185, 129, 0.4);">
+          <h4>पहिला मुक्काम मोरगाव येथे • रात्री १२:०० ते पहाटे ५:०० प्रवास बंद</h4>
+          <p>दररोज रात्री १२ वाजेपूर्वी बस हॉटेलवर पार्क होईल, ज्यामुळे ड्रायव्हर आणि सर्व १७ प्रवाशांना पूर्ण झोप मिळेल.</p>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात्र १ • १९ डिसें (11:45 PM – 6:30 AM)</span><span class="hotel-price-tag">~₹700–₹1,200 / रूम</span></div>
+          <div class="hotel-name">मोरगाव मंदिर भक्त निवास व बजेट लॉज</div>
+          <div class="hotel-desc">• <strong>बजेट पर्याय:</strong> <em>चिंचवड देवस्थान भक्त निवास (मोरगाव)</em>, <em>हॉटेल मयुरेश्वर एक्झिक्युटिव्ह</em> किंवा मोरगाव–सुपा रोडवरील लॉज.<br>• <strong>फायदा:</strong> सकाळी ६:३० वाजता थेट मंदिराजवळ उठून शांतपणे अष्टविनायक दर्शन घेता येईल.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात्र २ • २० डिसें (07:30 PM – 09:00 AM)</span><span class="hotel-price-tag">~₹1,200–₹1,800 / रूम</span></div>
+          <div class="hotel-name">वाई / पाचगणी बजेट ग्रुप मुक्काम</div>
+          <div class="hotel-desc">• <strong>बजेट पर्याय:</strong> <em>हॉटेल शिवराज</em> / <em>हॉटेल इंद्रायणी</em> (वाई–पाचवड रोड) किंवा <em>हॉटेल मिलेनियम पार्क</em> / पाचगणी बजेट कॉटेज.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात्र ३ • २१ डिसें (08:00 PM – 08:30 AM)</span><span class="hotel-price-tag">~₹1,500–₹2,200 / रूम</span></div>
+          <div class="hotel-name">महाबळेश्वर बजेट ग्रुप हॉटेल</div>
+          <div class="hotel-desc">• <strong>बजेट पर्याय:</strong> <em>MTDC हॉलिडे रिसॉर्ट महाबळेश्वर</em> (डॉर्मिटरी व बजेट रूम्स), <em>हॉटेल सह्याद्री</em> किंवा <em>हॉटेल ड्रीमलँड</em>.</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात्र ४ व ५ • २२ व २३ डिसें</span><span class="hotel-price-tag">~₹1,000–₹1,600 / रूम</span></div>
+          <div class="hotel-name">लाडघर / कर्दे बीच होमस्टे व रिसॉर्ट</div>
+          <div class="hotel-desc">• <strong>बजेट पर्याय:</strong> <em>सागर सावली बीच रिसॉर्ट</em> (लाडघर), <em>स्वप्ननगरी / कोकण घरटे होमस्टे</em> किंवा <em>हॉटेल अभिषेक</em> (दापोली).</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात्र ६ • २४ डिसें (08:00 PM – 06:00 AM)</span><span class="hotel-price-tag">~₹1,000–₹1,500 / रूम</span></div>
+          <div class="hotel-name">आंजर्ले होमस्टे किंवा दापोली शहर</div>
+          <div class="hotel-desc">• <strong>बजेट पर्याय:</strong> <em>सुरुची भोजनालय अँड होमस्टे</em> (आंजर्ले) किंवा <em>हॉटेल साधना एक्झिक्युटिव्ह / व्होल्गा रेसिडेन्सी</em> (दापोली).</div>
+        </div>
+        <div class="hotel-card">
+          <div class="hotel-card-header"><span class="hotel-night-badge">रात्र ७ • २५ डिसें (10:30 PM – 06:30 AM)</span><span class="hotel-price-tag">~₹900–₹1,400 / रूम</span></div>
+          <div class="hotel-name">छत्रपती संभाजीनगर महामार्ग हॉटेल</div>
+          <div class="hotel-desc">• <strong>बजेट पर्याय:</strong> छत्रपती संभाजीनगर बायपासवरील (वाळूज / सिडको हायवे) बजेट हॉटेल्स.</div>
+        </div>
+      `
+    };
+
+    const stops = [
+      {
+        day: 1, arrMin: 0, depMin: 0, km: 0, type: "hill", color: "#38bdf8",
+        lat: 21.0152, lon: 75.8998,
+        i18n: {
+          en: {
+            haltLabel: "Departure", name: "Varangaon (Start Point)", category: "Departure • 03:00 PM", highway: "NH-53 → NH-753F",
+            activity: "03:00 PM sharp departure from Varangaon in your 17-seater mini-bus via Jalgaon, Pahur, and Ajanta Ghat.",
+            food: "Pack water bottles and dry snacks; first evening nashta halt at Chhatrapati Sambhajinagar bypass.",
+            suggestions: ["Leaving at 3:00 PM gets you to Morgaon by 11:45 PM—zero driving between 12:00 AM and 5:00 AM.", "Pause 10 mins at Ajanta Viewpoint (Fardapur) right on NH-753F for evening tea."],
+            foodGuide: {
+              region: "Khandesh & Ajanta Ghat Stretch (Varangaon → Fardapur)",
+              dishes: ["Khandeshi Shev Bhaji", "Varan Batti", "Kalnyachi Bhakri", "Vada Pav & Cutting Chai", "Ajanta Ghat Roasted Corn"],
+              restaurants: [
+                { name: "MTDC Fardapur / Ajanta Viewpoint Stalls", price: "₹40–₹100", dish: "Famous Menu: Hot Masala Chai, Kanda Bhaji, and Vada Pav right on NH-753F." },
+                { name: "Hotel Krishna / Jalgaon Highway Dhabas", price: "₹150–₹250", dish: "Famous Menu: Authentic Khandeshi Shev Bhaji, Baingan Bharta & Jowar Bhakri." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "प्रस्थान", name: "वरणगांव (प्रारंभ बिंदु)", category: "प्रस्थान • दोपहर 03:00", highway: "NH-53 → NH-753F",
+            activity: "दोपहर 03:00 बजे वरणगांव से 17-सीटर मिनी-बस द्वारा जलगांव, पहूर और अजंता घाट के रास्ते यात्रा शुरू।",
+            food: "साथ में पानी की बोतलें और सूखा नाश्ता रखें; पहला शाम का नाश्ता छत्रपति संभाजीनगर बाईपास पर होगा।",
+            suggestions: ["दोपहर 3:00 बजे निकलने से आप रात 11:45 बजे मोरगांव पहुँच जाएंगे (रात 12 से सुबह 5 तक ड्राइविंग नहीं)।", "अजंता व्यूपॉइंट (फरदापुर) पर 10 मिनट चाय और फोटो के लिए रुकें।"],
+            foodGuide: {
+              region: "खानदेश और अजंता घाट मार्ग (वरणगांव → फरदापुर)",
+              dishes: ["खानदेशी शेव भाजी", "वरण बट्टी", "कळण्याची भाकरी", "वड़ा पाव और मसाला चाय", "भुना हुआ भुट्टा"],
+              restaurants: [
+                { name: "MTDC फरदापुर / अजंता व्यूपॉइंट स्टॉल्स", price: "₹40–₹100", dish: "मशहूर मेन्यू: गरमागरम मसाला चाय, कांदा भजी और वड़ा पाव (सीधे NH-753F पर)।" },
+                { name: "होटल कृष्णा / जलगांव हाईवे ढाबे", price: "₹150–₹250", dish: "मशहूर मेन्यू: असली खानदेशी शेव भाजी, बैंगन भरता और ज्वार की भाकरी।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "प्रस्थान", name: "वरणगाव (सुरुवातीचे ठिकाण)", category: "प्रस्थान • दुपारी ०३:००", highway: "NH-53 → NH-753F",
+            activity: "दुपारी ०३:०० वाजता वरणगाव येथून १७-सीटर मिनी-बसने जळगाव, पहूर आणि अजिंठा घाट मार्गे प्रवास सुरू.",
+            food: "सोबत पाण्याच्या बाटल्या व सुका खाऊ ठेवा; पहिला संध्याकाळचा नाश्ता छत्रपती संभाजीनगर बायपासवर होईल.",
+            suggestions: ["दुपारी ३:०० वाजता निघाल्यास रात्री ११:४५ पर्यंत मोरगावला पोहोचाल (रात्री १२ ते पहाटे ५ प्रवास बंद).", "अजिंठा व्ह्यूपॉइंट (फर्दापूर) येथे १० मिनिटे चहा व फोटोसाठी थांबा."],
+            foodGuide: {
+              region: "खानदेश व अजिंठा घाट महामार्ग (वरणगाव → फर्दापूर)",
+              dishes: ["खानदेशी शेव भाजी", "वरण बट्टी", "कळण्याची भाकरी", "वडा पाव व कटिंग चहा", "अजिंठा घाटातील भाजलेले कणीस"],
+              restaurants: [
+                { name: "MTDC फर्दापूर / अजिंठा व्ह्यूपॉइंट स्टॉल्स", price: "₹40–₹100", dish: "प्रसिद्ध मेनू: गरमागरम मसाला चहा, कांदा भजी आणि वडा पाव (थेट NH-753F वर)." },
+                { name: "हॉटेल कृष्णा / जळगाव हायवे ढाबे", price: "₹150–₹250", dish: "प्रसिद्ध मेनू: अस्सल खानदेशी शेव भाजी, वांग्याचे भरीत आणि ज्वारीची भाकरी." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 1, arrMin: 185, depMin: 220, km: 180, type: "food", color: "#f59e0b",
+        lat: 19.8762, lon: 75.3433,
+        i18n: {
+          en: {
+            haltLabel: "Evening Nashta (35m)", name: "Chhatrapati Sambhajinagar Bypass", category: "Evening Nashta • 35 Mins", highway: "NH-753F",
+            activity: "06:05 PM – 06:40 PM (35 mins halt): Stretch legs, washroom break, and hot evening snacks after descending Ajanta Ghat.",
+            food: "Hotel Vithal Kamats or Smile Stone directly on the highway bypass (~₹80–₹150/person).",
+            suggestions: ["Top up diesel here before the Ahilyanagar–Shirur highway stretch.", "Keep this halt to 35 minutes so you reach Shirur by 9:20 PM for dinner."],
+            foodGuide: {
+              region: "Chhatrapati Sambhajinagar & Paithan–Ahilyanagar Highway",
+              dishes: ["Naan Qalia (Local Specialty)", "Pune-Style Misal Pav", "Batata Vada", "Sabudana Vada", "Filter Coffee & Chai"],
+              restaurants: [
+                { name: "Hotel Vithal Kamats (Highway Bypass)", price: "₹100–₹200", dish: "Famous Menu: Crispy Masala Dosa, Medu Vada, Misal Pav & Filter Coffee (bus parking friendly)." },
+                { name: "Smile Stone Highway Plaza", price: "₹90–₹180", dish: "Famous Menu: Hot Vada Pav, Kanda Poha, Pav Bhaji & clean group restrooms." },
+                { name: "Tara Pan Center / Local Naan Qalia Joints", price: "₹150–₹280", dish: "Famous Menu: Historic Aurangabadi Naan Qalia (spiced mutton/veg curry with tandoori naan)." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "शाम का नाश्ता (35 मि)", name: "छत्रपति संभाजीनगर बाईपास", category: "शाम का नाश्ता • 35 मिनट", highway: "NH-753F",
+            activity: "शाम 06:05 – 06:40 (35 मिनट का पड़ाव): अजंता घाट उतरने के बाद चाय, नाश्ता और फ्रेश होने के लिए रुकें।",
+            food: "हाईवे बाईपास पर सीधे होटल विट्ठल कामत या स्माइल स्टोन (~₹80–₹150 प्रति व्यक्ति)।",
+            suggestions: ["अहिल्यानगर–शिरूर हाईवे से पहले यहाँ डीजल भरवा लें।", "यह पड़ाव 35 मिनट का रखें ताकि रात 9:20 तक शिरूर में डिनर के लिए पहुँच सकें।"],
+            foodGuide: {
+              region: "छत्रपति संभाजीनगर और पैठण–अहिल्यानगर हाईवे",
+              dishes: ["नान कलिया (स्थानीय खासियत)", "मिसल पाव", "बटाटा वड़ा", "साबूदाना वड़ा", "फ़िल्टर कॉफ़ी और चाय"],
+              restaurants: [
+                { name: "होटल विट्ठल कामत (हाईवे बाईपास)", price: "₹100–₹200", dish: "मशहूर मेन्यू: क्रिस्पी मसाला डोसा, मेदु वड़ा, मिसल पाव और फ़िल्टर कॉफ़ी (बस पार्किंग उपलब्ध)।" },
+                { name: "स्माइल स्टोन हाईवे प्लाज़ा", price: "₹90–₹180", dish: "मशहूर मेन्यू: गरमागरम वड़ा पाव, कांदा पोहा, पाव भाजी और स्वच्छ वॉशरूम।" },
+                { name: "तारा पान सेंटर / स्थानीय नान कलिया जॉइंट्स", price: "₹150–₹280", dish: "मशहूर मेन्यू: औरंगाबाद का ऐतिहासिक नान कलिया (मसालेदार करी और तंदूरी नान)।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "संध्याकाळचा नाश्ता (३५ मि)", name: "छत्रपती संभाजीनगर बायपास", category: "संध्याकाळचा नाश्ता • ३५ मिनिटे", highway: "NH-753F",
+            activity: "संध्याकाळी ०६:०५ – ०६:४० (३५ मिनिटे थांबा): अजिंठा घाट उतरल्यानंतर चहा, नाश्ता व फ्रेश होण्यासाठी थांबा.",
+            food: "हायवे बायपासवर थेट हॉटेल विठ्ठल कामत किंवा स्माईल स्टोन (~₹80–₹150 प्रति व्यक्ती).",
+            suggestions: ["अहिल्यानगर–शिरूर महामार्गापूर्वी येथे डिझेल भरून घ्या.", "हा थांबा ३५ मिनिटांचा ठेवा जेणेकरून रात्री ९:२० पर्यंत शिरूरला जेवणासाठी पोहोचाल."],
+            foodGuide: {
+              region: "छत्रपती संभाजीनगर व पैठण–अहिल्यानगर महामार्ग",
+              dishes: ["नान खलिया (स्थानिक खासियत)", "मिसळ पाव", "बटाटा वडा", "साबुदाणा वडा", "फिल्टर कॉफी व चहा"],
+              restaurants: [
+                { name: "हॉटेल विठ्ठल कामत (हायवे बायपास)", price: "₹100–₹200", dish: "प्रसिद्ध मेनू: कुरकुरीत मसाला डोसा, मेदू वडा, मिसळ पाव आणि फिल्टर कॉफी (बस पार्किंग सोय)." },
+                { name: "स्माईल स्टोन हायवे प्लाझा", price: "₹90–₹180", dish: "प्रसिद्ध मेनू: गरमागरम वडा पाव, कांदा पोहे, पाव भाजी आणि स्वच्छ स्वच्छतागृहे." },
+                { name: "तारा पान सेंटर / नान खलिया हॉटेल्स", price: "₹150–₹280", dish: "प्रसिद्ध मेनू: ऐतिहासिक औरंगाबादी नान खलिया (मसालेदार रस्सा आणि तंदूरी नान)." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 1, arrMin: 380, depMin: 430, km: 385, type: "food", color: "#f59e0b",
+        lat: 18.8273, lon: 74.3748,
+        i18n: {
+          en: {
+            haltLabel: "Dinner Halt (50m)", name: "Shirur Highway Dinner Halt", category: "Dinner Stop • 50 Mins", highway: "NH-753F",
+            activity: "09:20 PM – 10:10 PM (50 mins halt): Relaxed group dinner on NH-753F before taking the Supa–Morgaon connector.",
+            food: "Hotel Ganga Grand, Hotel Rassa Bhakari (~₹180–₹260), or Shree Datta Lounge.",
+            suggestions: ["Call the restaurant 20 minutes ahead so thalis are served hot as soon as your 17-seater parks.", "Take the Shirur → Supa → Supe → Morgaon road (80 km, ~1 hr 35 mins)."],
+            foodGuide: {
+              region: "Ahilyanagar – Shirur – Supa Highway (NH-753F)",
+              dishes: ["Kala Masala Mutton/Chicken Thali", "Zunka Bhakri with Kharada (Thecha)", "Matki Usal", "Paneer Tikka Masala", "Solkadhi & Taak"],
+              restaurants: [
+                { name: "Hotel Rassa Bhakari (Shirur)", price: "₹180–₹280", dish: "Famous Menu: Spicy Kala Rassa Thali, Bajra/Jowar Bhakri, Indrayani Rice & Mattha." },
+                { name: "Hotel Ganga Grand (Shirur Highway)", price: "₹180–₹260", dish: "Famous Menu: Veg Maratha, Dal Tadka, Jeera Rice & Family North Indian Thalis." },
+                { name: "Shree Datta Lounge / Hotel Kailas (Supa)", price: "₹120–₹220", dish: "Famous Menu: Kanda Bhaji, Misal Pav, Pithla Bhakri & Malai Lassi." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "डिनर हॉल्ट (50 मि)", name: "शिरूर हाईवे डिनर स्टॉप", category: "रात्रि भोजन • 50 मिनट", highway: "NH-753F",
+            activity: "रात 09:20 – 10:10 (50 मिनट का पड़ाव): सुपा–मोरगांव रोड मुड़ने से पहले NH-753F पर आराम से ग्रुप डिनर करें।",
+            food: "होटल गंगा ग्रैंड, होटल रस्सा भाकरी (~₹180–₹260) या श्री दत्ता लाउंज।",
+            suggestions: ["20 मिनट पहले फोन करके थाली ऑर्डर कर दें ताकि बस रुकते ही गरमागरम खाना मिल जाए।", "शिरूर → सुपा → सुपे → मोरगांव मार्ग (80 किमी, ~1 घंटा 35 मिनट) लें।"],
+            foodGuide: {
+              region: "अहिल्यानगर – शिरूर – सुपा हाईवे (NH-753F)",
+              dishes: ["काला मसाला मटन/चिकन थाली", "झुनका भाकरी और ठेचा", "मटकी उसळ", "पनीर टिक्का मसाला", "सोलकढ़ी और छाछ"],
+              restaurants: [
+                { name: "होटल रस्सा भाकरी (शिरूर)", price: "₹180–₹280", dish: "मशहूर मेन्यू: तीखी काला रस्सा थाली, बाजरा/ज्वार भाकरी, इंद्रायणी चावल और मट्ठा।" },
+                { name: "होटल गंगा ग्रैंड (शिरूर हाईवे)", price: "₹180–₹260", dish: "मशहूर मेन्यू: वेज मराठा, दाल तड़का, जीरा राइस और फैमिली थाली।" },
+                { name: "श्री दत्ता लाउंज / होटल कैलास (सुपा)", price: "₹120–₹220", dish: "मशहूर मेन्यू: कांदा भजी, मिसल पाव, पिठला भाकरी और मलाई लस्सी।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "रात्रीचे जेवण (५० मि)", name: "शिरूर हायवे जेवणाचा थांबा", category: "रात्रीचे जेवण • ५० मिनिटे", highway: "NH-753F",
+            activity: "रात्री ०९:२० – १०:१० (५० मिनिटे थांबा): सुपा–मोरगाव रस्त्याला वळण्यापूर्वी NH-753F वर निवांत ग्रुप डिनर.",
+            food: "हॉटेल गंगा ग्रँड, हॉटेल रस्सा भाकरी (~₹180–₹260) किंवा श्री दत्त लाउंज.",
+            suggestions: ["२० मिनिटे आधी फोन करून थाळी सांगून ठेवा म्हणजे बस थांबताच गरम जेवण मिळेल.", "शिरूर → सुपा → सुपे → मोरगाव मार्गे (८० किमी, ~१ तास ३५ मिनिटे) जा."],
+            foodGuide: {
+              region: "अहिल्यानगर – शिरूर – सुपा महामार्ग (NH-753F)",
+              dishes: ["काळा मसाला मटण/चिकन थाळी", "झुणका भाकरी आणि खरडा (ठेचा)", "मटकी उसळ", "पनीर टिक्का मसाला", "सोलकढी व ताक"],
+              restaurants: [
+                { name: "हॉटेल रस्सा भाकरी (शिरूर)", price: "₹180–₹280", dish: "प्रसिद्ध मेनू: झणझणीत काळा रस्सा थाळी, बाजरी/ज्वारी भाकरी, इंद्रायणी भात आणि मठ्ठा." },
+                { name: "हॉटेल गंगा ग्रँड (शिरूर हायवे)", price: "₹180–₹260", dish: "प्रसिद्ध मेनू: व्हेज मराठा, दाल तडका, जिरा राईस आणि फॅमिली थाळी." },
+                { name: "श्री दत्त लाउंज / हॉटेल कैलास (सुपा)", price: "₹120–₹220", dish: "प्रसिद्ध मेनू: कांदा भजी, मिसळ पाव, पिठलं भाकरी आणि मलई लस्सी." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 1, arrMin: 525, depMin: 930, km: 465, type: "stay", color: "#a78bfa",
+        lat: 18.2768, lon: 74.3193,
+        i18n: {
+          en: {
+            haltLabel: "Night 1 Sleep (Parked)", name: "Morgaon Temple Stay (Night 1 Stay)", category: "Overnight Budget Stay", highway: "Supa–Morgaon Rd",
+            activity: "11:45 PM – 06:30 AM (6 hrs 45 mins parked): Night 1 check-in near Shri Mayureshwar Temple. Strictly zero driving between 12:00 AM and 5:00 AM.",
+            food: "Night 1 Stay: Chinchwad Devasthan Bhakt Niwas (Morgaon) or Hotel Mayureshwar Executive (~₹700–₹1,200/room).",
+            suggestions: ["Waking up right next to Mayureshwar Temple saves 1.5 hours of morning travel.", "Book 4–5 rooms with extra mattresses in advance for 17 people."],
+            foodGuide: {
+              region: "Morgaon Ashtavinayak Kshetra (Night Halt)",
+              dishes: ["Ukadiche Modak", "Mawa Pedha Prasad", "Hot Masala Milk", "Kanda Poha"],
+              restaurants: [
+                { name: "Bhakt Niwas Canteen & Temple Gate Stalls", price: "₹40–₹100", dish: "Famous Menu: Early morning Masala Chai, Hot Milk, and freshly steamed Modak Prasad." },
+                { name: "Hotel Mayureshwar Executive Dining", price: "₹150–₹220", dish: "Famous Menu: Simple homestyle Maharashtrian Veg Thali, Chapati-Bhaji & Dal-Khichdi." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "पहली रात विश्राम (पार्क)", name: "मोरगांव मंदिर मुक्काम (पहली रात)", category: "रात्रि बजट विश्राम", highway: "सुपा–मोरगांव रोड",
+            activity: "रात 11:45 – सुबह 06:30 (6 घंटे 45 मिनट विश्राम): श्री मयूरेश्वर मंदिर के पास पहली रात का ठहराव। रात 12:00 से सुबह 5:00 तक बस पूरी तरह रुकी रहेगी।",
+            food: "रात्रि विश्राम: चिंचवड़ देवस्थान भक्त निवास (मोरगांव) या होटल मयूरेश्वर एग्जीक्यूटिव (~₹700–₹1,200/रूम)।",
+            suggestions: ["मंदिर के पास ही रुकने से सुबह 1.5 घंटे का सफर बचता है।", "17 लोगों के लिए पहले से 4–5 कमरे और एक्स्ट्रा गद्दे बुक कर लें।"],
+            foodGuide: {
+              region: "मोरगांव अष्टविनायक क्षेत्र (रात्रि पड़ाव)",
+              dishes: ["उकडीचे मोदक", "मावा पेड़ा प्रसाद", "गरम मसाला दूध", "कांदा पोहा"],
+              restaurants: [
+                { name: "भक्त निवास कैंटीन और मंदिर गेट स्टॉल्स", price: "₹40–₹100", dish: "मशहूर मेन्यू: सुबह की मसाला चाय, गरम दूध और ताजे उकडीचे मोदक प्रसाद।" },
+                { name: "होटल मयूरेश्वर एग्जीक्यूटिव डाइनिंग", price: "₹150–₹220", dish: "मशहूर मेन्यू: सादा घर जैसा महाराष्ट्रीयन वेज खाना, चपाती-भाजी और दाल-खिचड़ी।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "पहिली रात्र मुक्काम (पार्क)", name: "मोरगाव मंदिर मुक्काम (रात्र १)", category: "रात्रीचा बजेट मुक्काम", highway: "सुपा–मोरगाव रोड",
+            activity: "रात्री ११:४५ – सकाळी ०६:३० (६ तास ४५ मिनिटे मुक्काम): श्री मयुरेश्वर मंदिराजवळ पहिला मुक्काम. रात्री १२:०० ते पहाटे ५:०० प्रवास पूर्णपणे बंद.",
+            food: "रात्रीचा मुक्काम: चिंचवड देवस्थान भक्त निवास (मोरगाव) किंवा हॉटेल मयुरेश्वर एक्झिक्युटिव्ह (~₹700–₹1,200/रूम).",
+            suggestions: ["मंदिराजवळ मुक्काम केल्याने सकाळचा १.५ तासाचा प्रवास वाचतो.", "१७ जणांसाठी आगाऊ ४–५ रूम्स व एक्स्ट्रा गाद्या बुक करून ठेवा."],
+            foodGuide: {
+              region: "मोरगाव अष्टविनायक क्षेत्र (रात्रीचा मुक्काम)",
+              dishes: ["उकडीचे मोदक", "खवा पेढा प्रसाद", "गरम मसाला दूध", "कांदा पोहे"],
+              restaurants: [
+                { name: "भक्त निवास कँटीन व मंदिर प्रवेशद्वार स्टॉल्स", price: "₹40–₹100", dish: "प्रसिद्ध मेनू: पहाटेचा मसाला चहा, गरम दूध आणि ताजे उकडीचे मोदक प्रसाद." },
+                { name: "हॉटेल मयुरेश्वर एक्झिक्युटिव्ह डायनिंग", price: "₹150–₹220", dish: "प्रसिद्ध मेनू: घरगुती महाराष्ट्रीयन शाकाहारी थाळी, पोळी-भाजी व वरण-भात." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 2, arrMin: 930, depMin: 1050, km: 465, type: "temple", color: "#f43f5e",
+        lat: 18.2775, lon: 74.3198,
+        i18n: {
+          en: {
+            haltLabel: "Darshan & Nashta (2h)", name: "Shri Mayureshwar Temple, Morgaon", category: "Darshan & Nashta • 2 Hrs", highway: "Ashtavinayak Kshetra",
+            activity: "06:30 AM – 08:30 AM (2 hrs explore & breakfast): Morning Ashtavinayak darshan, temple courtyard walk, and hot Maharashtrian nashta.",
+            food: "Hot Kanda Poha, Upma, Sabudana Khichdi, and Chai right outside the temple gate (~₹50–₹100/person).",
+            suggestions: ["Early morning darshan avoids Sunday queues and gives plenty of time for Jejuri.", "Short 18-km (30 min) drive to Jejuri departs at 08:30 AM."],
+            foodGuide: {
+              region: "Morgaon Morning Nashta & Prasad Market",
+              dishes: ["Kanda Poha with Sev", "Sabudana Khichdi with Dahi", "Tarri / Puneri Misal", "Ukadiche Modak", "Morgaon Pedha"],
+              restaurants: [
+                { name: "Temple Entrance Nashta Stalls (Morgaon)", price: "₹50–₹90", dish: "Famous Menu: Steaming Kanda Poha, Upma, Sabudana Vada & Ginger Chai." },
+                { name: "Shree Mayureshwar Prasad & Pedha Shops", price: "₹120–₹200", dish: "Famous Menu: Fresh Kandi Pedha, Coconut Barfi & Modak boxes for the bus journey." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "दर्शन व नाश्ता (2 घंटे)", name: "श्री मयूरेश्वर मंदिर, मोरगांव", category: "दर्शन व नाश्ता • 2 घंटे", highway: "अष्टविनायक क्षेत्र",
+            activity: "सुबह 06:30 – 08:30 (2 घंटे दर्शन और नाश्ता): प्रथम अष्टविनायक श्री मयूरेश्वर के दर्शन, मंदिर परिसर भ्रमण और गरम नाश्ता।",
+            food: "मंदिर के बाहर गरमागरम कांदा पोहा, उपमा, साबूदाना खिचड़ी और चाय (~₹50–₹100 प्रति व्यक्ति)।",
+            suggestions: ["सुबह जल्दी दर्शन करने से रविवार की भीड़ से बचाव होता है।", "सुबह 08:30 बजे जेजुरी (18 किमी, 30 मिनट) के लिए प्रस्थान।"],
+            foodGuide: {
+              region: "मोरगांव सुबह का नाश्ता और प्रसाद बाज़ार",
+              dishes: ["सेव वाला कांदा पोहा", "दही साबूदाना खिचड़ी", "पुणेरी मिसल", "उकडीचे मोदक", "मोरगांव पेड़ा"],
+              restaurants: [
+                { name: "मंदिर प्रवेशद्वार नाश्ता स्टॉल्स (मोरगांव)", price: "₹50–₹90", dish: "मशहूर मेन्यू: गरमागरम कांदा पोहा, उपमा, साबूदाना वड़ा और अदरक वाली चाय।" },
+                { name: "श्री मयूरेश्वर प्रसाद और पेड़ा दुकानें", price: "₹120–₹200", dish: "मशहूर मेन्यू: ताजा कंदी पेड़ा, नारियल बर्फी और मोदक के डिब्बे।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "दर्शन व नाश्ता (२ तास)", name: "श्री मयुरेश्वर मंदिर, मोरगाव", category: "दर्शन व नाश्ता • २ तास", highway: "अष्टविनायक क्षेत्र",
+            activity: "सकाळी ०६:३० – ०८:३० (२ तास दर्शन व नाश्ता): आद्य अष्टविनायक श्री मयुरेश्वराचे दर्शन, मंदिर परिसर फेरफटका आणि गरमागरम नाश्ता.",
+            food: "मंदिराबाहेर गरम कांदा पोहे, उपमा, साबुदाणा खिचडी आणि चहा (~₹50–₹100 प्रति व्यक्ती).",
+            suggestions: ["सकाळी लवकर दर्शन घेतल्याने रविवारची गर्दी टाळता येते.", "सकाळी ०८:३० वाजता जेजुरीकडे (१८ किमी, ३० मिनिटे) प्रस्थान."],
+            foodGuide: {
+              region: "मोरगाव सकाळचा नाश्ता व प्रसाद बाजार",
+              dishes: ["शेव घातलेले कांदा पोहे", "दही साबुदाणा खिचडी", "पुणेरी मिसळ", "उकडीचे मोदक", "मोरगाव पेढा"],
+              restaurants: [
+                { name: "मंदिर प्रवेशद्वार नाश्ता स्टॉल्स (मोरगाव)", price: "₹50–₹90", dish: "प्रसिद्ध मेनू: वाफाळते कांदा पोहे, उपमा, साबुदाणा वडा आणि आल्याचा चहा." },
+                { name: "श्री मयुरेश्वर प्रसाद व पेढा दुकाने", price: "₹120–₹200", dish: "प्रसिद्ध मेनू: ताजे कंदी पेढे, खोबऱ्याची वडी आणि मोदक." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 2, arrMin: 1080, depMin: 1230, km: 483, type: "temple", color: "#f43f5e",
+        lat: 18.2736, lon: 74.1605,
+        i18n: {
+          en: {
+            haltLabel: "Explore Jejuri (2.5h)", name: "Shri Khandoba Temple, Jejuri", category: "Explore Temple • 2.5 Hrs", highway: "Morgaon–Jejuri Rd",
+            activity: "09:00 AM – 11:30 AM (2 hrs 30 mins explore): Climb the stone steps, experience yellow turmeric (bhandara) rituals, and explore the Deepmal pillars.",
+            food: "Try traditional bhandara prasad at the hilltop temple; full lunch follows right after descent.",
+            suggestions: ["Wear older footwear or socks you don't mind getting dusted with yellow bhandara powder.", "Enjoy panoramic views of the Purandar plateau from the upper ramparts."],
+            foodGuide: {
+              region: "Jejuri Fort Temple & Foothill Bazaar",
+              dishes: ["Bhandara & Khobra (Dry Coconut) Prasad", "Churmure & Batata Vada", "Limbu Sharbat", "Morya Misal"],
+              restaurants: [
+                { name: "Morya Misal & Pure Veg (Morgaon Rd, Jejuri)", price: "₹80–₹140", dish: "Famous Menu: Spicy Kolhapuri/Puneri Misal Pav, Matki Bhel & Taak." },
+                { name: "Dakkan Cafe (Near Jai Malhar Mandir)", price: "₹70–₹150", dish: "Famous Menu: Cold Coffee, Sandwiches, South Indian Idli-Vada & Chai." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "जेजुरी दर्शन (2.5 घंटे)", name: "श्री खंडोबा मंदिर, जेजुरी", category: "मंदिर भ्रमण • 2.5 घंटे", highway: "मोरगांव–जेजुरी रोड",
+            activity: "सुबह 09:00 – 11:30 (2 घंटे 30 मिनट): पत्थर की सीढ़ियाँ चढ़कर 'सोन्याची जेजुरी' में हल्दी (भंडारा) उड़ाने की परंपरा और दीपमालाओं का दर्शन करें।",
+            food: "मंदिर में भंडारा व सूखे नारियल का प्रसाद लें; नीचे उतरते ही दोपहर का भोजन होगा।",
+            suggestions: ["पुराने जूते-चप्पल या मोज़े पहनें जिन पर पीला भंडारा लगने की चिंता न हो।", "ऊपर से पुरंदर पठार के शानदार नज़ारों का आनंद लें।"],
+            foodGuide: {
+              region: "जेजुरी गढ़ मंदिर और तलहटी बाज़ार",
+              dishes: ["भंडारा और खोबरा प्रसाद", "चुरमुरे और बटाटा वड़ा", "नींबू शरबत", "मोरया मिसल"],
+              restaurants: [
+                { name: "मोरया मिसल एंड प्योर वेज (मोरगांव रोड, जेजुरी)", price: "₹80–₹140", dish: "मशहूर मेन्यू: तीखी कोल्हापुरी/पुणेरी मिसल पाव, मटकी भेल और छाछ।" },
+                { name: "दक्कन कैफे (जय मल्हार मंदिर के पास)", price: "₹70–₹150", dish: "मशहूर मेन्यू: कोल्ड कॉफ़ी, सैंडविच, इडली-वड़ा और चाय।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "जेजुरी दर्शन (२.५ तास)", name: "श्री खंडोबा मंदिर, जेजुरी", category: "मंदिर दर्शन • २.५ तास", highway: "मोरगाव–जेजुरी रोड",
+            activity: "सकाळी ०९:०० – ११:३० (२ तास ३० मिनिटे): गडाच्या पायऱ्या चढून 'सोन्याची जेजुरी' येथील पिवळ्या भंडाऱ्याची उधळण आणि दीपमाळा पहा.",
+            food: "गडावर भंडारा-खोबऱ्याचा प्रसाद घ्या; गड उतरल्यावर लगेच जेजुरीत दुपारचे जेवण होईल.",
+            suggestions: ["पिवळा भंडारा लागल्यास हरकत नाही असे जुने बूट किंवा सॉक्स घाला.", "गडावरून पुरंदर पठाराचे विहंगम दृश्य पहा."],
+            foodGuide: {
+              region: "जेजुरी गड व पायथा बाजारपेठ",
+              dishes: ["भंडारा व खोबरे प्रसाद", "चुरमुरे व बटाटा वडा", "लिंबू सरबत", "मोरया मिसळ"],
+              restaurants: [
+                { name: "मोरया मिसळ अँड प्युअर व्हेज (मोरगाव रोड, जेजुरी)", price: "₹80–₹140", dish: "प्रसिद्ध मेनू: झणझणीत कोल्हापुरी/पुणेरी मिसळ पाव, मटकी भेळ आणि ताक." },
+                { name: "दख्खन कॅफे (जय मल्हार मंदिराजवळ)", price: "₹70–₹150", dish: "प्रसिद्ध मेनू: कोल्ड कॉफी, सँडविच, इडली-वडा आणि चहा." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 2, arrMin: 1245, depMin: 1320, km: 490, type: "food", color: "#f59e0b",
+        lat: 18.2795, lon: 74.1480,
+        i18n: {
+          en: {
+            haltLabel: "Lunch Halt (1h 15m)", name: "Jejuri Local Famous Lunch", category: "Lunch Stop • 1 Hr 15 Mins", highway: "Jejuri–Saswad / NH-48",
+            activity: "11:45 AM – 01:00 PM (1 hr 15 mins lunch): Hearty group lunch in Jejuri before heading toward Wai.",
+            food: "Garad Mutton Khanawal, Vilas Lunch Home, Hotel Durga Lunch Home, or Hotel Yashoda Pure Veg (~₹150–₹300/person).",
+            suggestions: ["If taking the Jejuri–Veer–Kikvi connector to NH-48, pause 5 minutes beside Veer Dam backwaters for photos.", "1 hr 45 min scenic drive from Jejuri to Wai departs at 01:00 PM."],
+            foodGuide: {
+              region: "Jejuri & Purandar Rural Culinary Belt",
+              dishes: ["Gavran Mutton Bhakri Thali", "Alni Bhat & Tambada-Pandhara Rassa", "Matki Masala & Pithla Bhakri", "Pure Veg Maharashtrian Rice Plate"],
+              restaurants: [
+                { name: "Garad Mutton Khanawal (Jejuri)", price: "₹250–₹380", dish: "Famous Menu: Authentic rural Mutton Handi, Kala Rassa, Bajra Bhakri & Indrayani Rice." },
+                { name: "Vilas Lunch Home (Pune–Jejuri Rd)", price: "₹200–₹350", dish: "Famous Menu: Traditional Gavran Chicken/Mutton Thali and Zunka Bhakri." },
+                { name: "Hotel Durga Lunch Home / Hotel Yashoda Pure Veg", price: "₹150–₹250", dish: "Famous Menu: Homestyle Matki Masala, Shev Bhaji, Chapati-Bhakri Rice Plate & Masala Taak." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "लंच हॉल्ट (1 घं 15 मि)", name: "जेजुरी प्रसिद्ध स्थानीय लंच", category: "दोपहर का भोजन • 1 घंटा 15 मिनट", highway: "जेजुरी–सासवड / NH-48",
+            activity: "दोपहर 11:45 – 01:00 (1 घंटा 15 मिनट लंच): वाई की ओर बढ़ने से पहले जेजुरी में शानदार स्थानीय भोजन।",
+            food: "गरड मटन खानावळ, विलास लंच होम, होटल दुर्गा लंच होम या होटल यशोदा प्योर वेज (~₹150–₹300 प्रति व्यक्ति)।",
+            suggestions: ["यदि जेजुरी–वीर–किकवी मार्ग से NH-48 जा रहे हैं, तो वीर डैम के किनारे 5 मिनट फोटो के लिए रुकें।", "दोपहर 01:00 बजे वाई के लिए प्रस्थान।"],
+            foodGuide: {
+              region: "जेजुरी और पुरंदर ग्रामीण व्यंजन क्षेत्र",
+              dishes: ["गावरान मटन भाकरी थाली", "आळणी भात और तांबड़ा-पांढरा रस्सा", "मटकी मसाला व पिठला भाकरी", "शुद्ध शाकाहारी महाराष्ट्रीयन राइस प्लेट"],
+              restaurants: [
+                { name: "गरड मटन खानावळ (जेजुरी)", price: "₹250–₹380", dish: "मशहूर मेन्यू: असली ग्रामीण मटन हांडी, काला रस्सा, बाजरा भाकरी और इंद्रायणी चावल।" },
+                { name: "विलास लंच होम (पुणे–जेजुरी रोड)", price: "₹200–₹350", dish: "मशहूर मेन्यू: पारंपरिक गावरान चिकन/मटन थाली और झुनका भाकरी।" },
+                { name: "होटल दुर्गा लंच होम / होटल यशोदा प्योर वेज", price: "₹150–₹250", dish: "मशहूर मेन्यू: घर जैसा मटकी मसाला, शेव भाजी, चपाती-भाकरी राइस प्लेट और मसाला छाछ।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "दुपारचे जेवण (१ तास १५ मि)", name: "जेजुरी प्रसिद्ध स्थानिक जेवण", category: "दुपारचे जेवण • १ तास १५ मिनिटे", highway: "जेजुरी–सासवड / NH-48",
+            activity: "सकाळी ११:४५ – दुपारी ०१:०० (१ तास १५ मिनिटे जेवण): वाईकडे निघण्यापूर्वी जेजुरीत अस्सल स्थानिक जेवण.",
+            food: "गरड मटण खानावळ, विलास लंच होम, हॉटेल दुर्गा लंच होम किंवा हॉटेल यशोदा प्युअर व्हेज (~₹150–₹300 प्रति व्यक्ती).",
+            suggestions: ["जेजुरी–वीर–किकवी मार्गे NH-48 ला जाताना वीर धरणाच्या बॅकवॉटरजवळ ५ मिनिटे फोटोसाठी थांबा.", "दुपारी ०१:०० वाजता वाईकडे प्रस्थान."],
+            foodGuide: {
+              region: "जेजुरी व पुरंदर ग्रामीण खाद्यसंस्कृती",
+              dishes: ["गावरान मटण भाकरी थाळी", "आळणी भात आणि तांबडा-पांढरा रस्सा", "मटकी मसाला व पिठलं भाकरी", "शुद्ध शाकाहारी महाराष्ट्रीयन राईस प्लेट"],
+              restaurants: [
+                { name: "गरड मटण खानावळ (जेजुरी)", price: "₹250–₹380", dish: "प्रसिद्ध मेनू: अस्सल ग्रामीण मटण हंडी, काळा रस्सा, बाजरीची भाकरी आणि इंद्रायणी भात." },
+                { name: "विलास लंच होम (पुणे–जेजुरी रोड)", price: "₹200–₹350", dish: "प्रसिद्ध मेनू: पारंपरिक गावरान चिकन/मटण थाळी आणि झुणका भाकरी." },
+                { name: "हॉटेल दुर्गा लंच होम / हॉटेल यशोदा प्युअर व्हेज", price: "₹150–₹250", dish: "प्रसिद्ध मेनू: घरगुती मटकी मसाला, शेव भाजी, पोळी-भाकरी राईस प्लेट आणि मसाला ताक." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 2, arrMin: 1425, depMin: 1530, km: 565, type: "temple", color: "#f43f5e",
+        lat: 17.9516, lon: 73.8906,
+        i18n: {
+          en: {
+            haltLabel: "Explore Wai & Tea (1h 45m)", name: "Wai (Dholya Ganpati & Menavali Ghat)", category: "Explore & Nashta • 1 Hr 45 Mins", highway: "NH-48 / Surur Phata",
+            activity: "02:45 PM – 04:30 PM (1 hr 45 mins explore): Visit Krishna riverbank Maha Ganapati Temple (Dholya Ganpati), Menavali Ghat, and Nana Phadnavis Wada.",
+            food: "Abhiruchi Garden Restaurant, Sarpanch Dhaba (~₹250 for two), or Bappa Restaurant & Cafe.",
+            suggestions: ["Menavali Ghat sits directly on the road leading out of Wai toward Pasarni Ghat.", "Depart Wai at 04:30 PM to catch golden hour climbing Pasarni Ghat to Panchgani."],
+            foodGuide: {
+              region: "Wai (Krishna River Ghats) & Pasarni Foothills",
+              dishes: ["Kothimbir Vadi & Sabudana Vada", "Wai-Style Misal Pav", "Pithla Bhakri & Thecha", "Fresh Sugarcane Juice"],
+              restaurants: [
+                { name: "Abhiruchi Garden Restaurant (Wai)", price: "₹250–₹400", dish: "Famous Menu: Maharashtrian Veg/Non-Veg Thalis, Biryani & Paneer Specialties." },
+                { name: "Sarpanch Dhaba & Chaturthi Pure Veg (Wai)", price: "₹150–₹250", dish: "Famous Menu: Budget Zunka Bhakri, Shev Bhaji, Dal Fry & Jeera Rice." },
+                { name: "Bappa Restaurant & Cafe (Near Dholya Ganpati)", price: "₹80–₹150", dish: "Famous Menu: Hot Misal Pav, Kanda Bhaji, Cold Drinks & Tea right by the ghat." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "वाई भ्रमण व चाय (1 घं 45 मि)", name: "वाई (ढोल्या गणपति और मेणवली घाट)", category: "भ्रमण व नाश्ता • 1 घंटा 45 मिनट", highway: "NH-48 / सुरूर फाटा",
+            activity: "दोपहर 02:45 – शाम 04:30 (1 घंटा 45 मिनट): कृष्णा नदी के तट पर महागणपति मंदिर (ढोल्या गणपति), मेणवली घाट और नाना फडणवीस वाड़ा देखें।",
+            food: "अभिरुचि गार्डन रेस्टोरेंट, सरपंच ढाबा या बप्पा रेस्टोरेंट एंड कैफे में मिसल पाव और चाय।",
+            suggestions: ["मेणवली घाट वाई से पसरणी घाट की ओर जाने वाले मुख्य मार्ग पर ही स्थित है।", "शाम 04:30 बजे पसरणी घाट चढ़कर पंचगनी सूर्यास्त के लिए निकलें।"],
+            foodGuide: {
+              region: "वाई (कृष्णा नदी घाट) और पसरणी तलहटी",
+              dishes: ["कोथिंबीर वड़ी और साबूदाना वड़ा", "वाई स्टाइल मिसल पाव", "पिठला भाकरी और ठेचा", "ताजा गन्ने का रस"],
+              restaurants: [
+                { name: "अभिरुचि गार्डन रेस्टोरेंट (वाई)", price: "₹250–₹400", dish: "मशहूर मेन्यू: महाराष्ट्रीयन वेज/नॉन-वेज थाली, बिरयानी और पनीर डिशेज।" },
+                { name: "सरपंच ढाबा और चतुर्थी प्योर वेज (वाई)", price: "₹150–₹250", dish: "मशहूर मेन्यू: बजट झुनका भाकरी, शेव भाजी, दाल फ्राई और जीरा राइस।" },
+                { name: "बप्पा रेस्टोरेंट एंड कैफे (ढोल्या गणपति के पास)", price: "₹80–₹150", dish: "मशहूर मेन्यू: घाट के पास गरमागरम मिसल पाव, कांदा भजी और चाय।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "वाई दर्शन व चहा (१ तास ४५ मि)", name: "वाई (ढोल्या गणपती व मेणवली घाट)", category: "भ्रमंती व नाश्ता • १ तास ४५ मिनिटे", highway: "NH-48 / सुरूर फाटा",
+            activity: "दुपारी ०२:४५ – संध्याकाळी ०४:३० (१ तास ४५ मिनिटे): कृष्णा नदीकाठचे महागणपती मंदिर (ढोल्या गणपती), मेणवली घाट आणि नाना फडणवीस वाडा पहा.",
+            food: "अभिरुची गार्डन रेस्टोरंट, सरपंच ढाबा किंवा बाप्पा रेस्टोरंट अँड कॅफे येथे मिसळ पाव व चहा.",
+            suggestions: ["मेणवली घाट वाईहून पसरणी घाटाकडे जाणाऱ्या मुख्य रस्त्यावरच आहे.", "संध्याकाळी ०४:३० वाजता पसरणी घाट चढून पाचगणी सूर्यास्तासाठी निघा."],
+            foodGuide: {
+              region: "वाई (कृष्णा नदी घाट) व पसरणी पायथा",
+              dishes: ["कोथिंबीर वडी व साबुदाणा वडा", "वाई स्पेशल मिसळ पाव", "पिठलं भाकरी आणि ठेचा", "ताजा उसाचा रस"],
+              restaurants: [
+                { name: "अभिरुची गार्डन रेस्टोरंट (वाई)", price: "₹250–₹400", dish: "प्रसिद्ध मेनू: महाराष्ट्रीयन शाकाहारी/मांसाहारी थाळी, बिर्याणी आणि पनीर पदार्थ." },
+                { name: "सरपंच ढाबा व चतुर्थी प्युअर व्हेज (वाई)", price: "₹150–₹250", dish: "प्रसिद्ध मेनू: बजेट झुणका भाकरी, शेव भाजी, दाल फ्राय आणि जिरा राईस." },
+                { name: "बाप्पा रेस्टोरंट अँड कॅफे (ढोल्या गणपतीजवळ)", price: "₹80–₹150", dish: "प्रसिद्ध मेनू: घाटाजवळ गरम मिसळ पाव, कांदा भजी, कोल्ड्रिंक्स आणि चहा." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 2, arrMin: 1575, depMin: 2520, km: 590, type: "stay", color: "#a78bfa",
+        lat: 17.9237, lon: 73.8087,
+        i18n: {
+          en: {
+            haltLabel: "Sunset, Dinner & Night 2", name: "Table Land, Panchgani (Night 2 Stay)", category: "Sunset, Dinner & Night 2 Stay", highway: "Pasarni Ghat",
+            activity: "05:15 PM – 07:00 PM Sunset at Table Land & Parsi Point; 07:30 PM Dinner & Night 2 Stay until 09:00 AM next morning.",
+            food: "Dhangarwadi Restaurant, Purohit's Namaste, Rustom's Strawberry Inn, or Hotel Samrat. Stay: Hotel Millennium Park / Wai–Panchgani Rd budget hotels.",
+            suggestions: ["Stop at Parsi Point on the main Panchgani–Mahabaleshwar highway curve for Dhom Dam sunset views.", "Walk along the flat volcanic rim of Table Land before dinner."],
+            foodGuide: {
+              region: "Panchgani Plateau & Table Land Road",
+              dishes: ["Parsi Berry Pulao & Dhansak", "Fresh Strawberries with Cream", "Maharashtrian & Gujarati Thali", "Table Land Corn Pakoda & Chai"],
+              restaurants: [
+                { name: "Rustom's Strawberry Inn (Panchgani–Mahabaleshwar Rd)", price: "₹350–₹550", dish: "Famous Menu: Heritage Parsi Berry Pulao, Chicken Dhansak, Sali Boti & Caramel Custard." },
+                { name: "Dhangarwadi Restaurant & Hotel Samrat (Table Land Rd)", price: "₹180–₹300", dish: "Famous Menu: Budget Maharashtrian Thali, Pithla Bhakri & Chicken Masala." },
+                { name: "Purohit's Namaste / Food Ville Pure Veg (Shivaji Chowk)", price: "₹200–₹320", dish: "Famous Menu: Unlimited Gujarati/Jain Thali with Farsan, Dal-Baati & Shrikhand." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "सूर्यास्त, डिनर व रात 2", name: "टेबल लैंड, पंचगनी (दूसरी रात मुक्काम)", category: "सूर्यास्त, डिनर व रात 2 विश्राम", highway: "पसरणी घाट",
+            activity: "शाम 05:15 – 07:00 टेबल लैंड और पारसी पॉइंट पर सूर्यास्त; 07:30 बजे डिनर और अगली सुबह 09:00 बजे तक विश्राम।",
+            food: "धनगरवाड़ी रेस्टोरेंट, पुरोहित नमस्ते, रुस्तम स्ट्रॉबेरी इन या होटल सम्राट। स्टे: होटल मिलेनियम पार्क / वाई–पंचगनी रोड बजट होटल।",
+            suggestions: ["पंचगनी–महाबलेश्वर मुख्य मार्ग पर स्थित पारसी पॉइंट से धोम डैम का सूर्यास्त अवश्य देखें।", "डिनर से पहले टेबल लैंड के विशाल पठार पर टहलें।"],
+            foodGuide: {
+              region: "पंचगनी पठार और टेबल लैंड रोड",
+              dishes: ["पारसी बेरी पुलाव और धानसाक", "ताजी स्ट्रॉबेरी और क्रीम", "महाराष्ट्रीयन व गुजराती थाली", "टेबल लैंड कॉर्न पकौड़ा और चाय"],
+              restaurants: [
+                { name: "रुस्तम स्ट्रॉबेरी इन (पंचगनी–महाबलेश्वर रोड)", price: "₹350–₹550", dish: "मशहूर मेन्यू: हेरिटेज पारसी बेरी पुलाव, चिकन धानसाक, साली बोटी और कैरेमल कस्टर्ड।" },
+                { name: "धनगरवाड़ी रेस्टोरेंट और होटल सम्राट (टेबल लैंड रोड)", price: "₹180–₹300", dish: "मशहूर मेन्यू: बजट महाराष्ट्रीयन थाली, पिठला भाकरी और चिकन मसाला।" },
+                { name: "पुरोहित नमस्ते / फ़ूड विले प्योर वेज (शिवाजी चौक)", price: "₹200–₹320", dish: "मशहूर मेन्यू: अनलिमिटेड गुजराती/जैन थाली, फरसाण, दाल-बाटी और श्रीखंड।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "सूर्यास्त, जेवण व रात्र २", name: "टेबल लँड, पाचगणी (दुसरा मुक्काम)", category: "सूर्यास्त, जेवण व रात्र २ मुक्काम", highway: "पसरणी घाट",
+            activity: "संध्याकाळी ०५:१५ – ०७:०० टेबल लँड व पारसी पॉइंट येथे सूर्यास्त; ०७:३० वाजता जेवण व दुसऱ्या दिवशी सकाळी ०९:०० पर्यंत मुक्काम.",
+            food: "धनगरवाडी रेस्टोरंट, पुरोहित नमस्ते, रुस्तम स्ट्रॉबेरी इन किंवा हॉटेल सम्राट. मुक्काम: हॉटेल मिलेनियम पार्क / वाई–पाचगणी रोड बजेट हॉटेल्स.",
+            suggestions: ["पाचगणी–महाबळेश्वर मुख्य महामार्गावरील पारसी पॉइंटवरून धोम धरणाचा सूर्यास्त नक्की पहा.", "जेवणापूर्वी टेबल लँडच्या विस्तीर्ण पठारावर फेरफटका मारा."],
+            foodGuide: {
+              region: "पाचगणी पठार व टेबल लँड रोड",
+              dishes: ["पारसी बेरी पुलाव व धानसाक", "ताजी स्ट्रॉबेरी व क्रीम", "महाराष्ट्रीयन व गुजराती थाळी", "टेबल लँड कॉर्न पकोडा व चहा"],
+              restaurants: [
+                { name: "रुस्तम स्ट्रॉबेरी इन (पाचगणी–महाबळेश्वर रोड)", price: "₹350–₹550", dish: "प्रसिद्ध मेनू: पारंपरिक पारसी बेरी पुलाव, चिकन धानसाक, साली बोटी आणि कॅरॅमल कस्टर्ड." },
+                { name: "धनगरवाडी रेस्टोरंट व हॉटेल सम्राट (टेबल लँड रोड)", price: "₹180–₹300", dish: "प्रसिद्ध मेनू: बजेट महाराष्ट्रीयन थाळी, पिठलं भाकरी आणि चिकन मसाला." },
+                { name: "पुरोहित नमस्ते / फूड विले प्युअर व्हेज (शिवाजी चौक)", price: "₹200–₹320", dish: "प्रसिद्ध मेनू: अनलिमिटेड गुजराती/जैन थाळी, फरसाण, दाल-बाटी आणि श्रीखंड." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 3, arrMin: 2550, depMin: 2730, km: 602, type: "hill", color: "#10b981",
+        lat: 17.9219, lon: 73.7574,
+        i18n: {
+          en: {
+            haltLabel: "Explore & Strawberries (3h)", name: "Bhilar Book Village & Mapro Garden", category: "Explore & Snacks • 3 Hrs", highway: "Panchgani–Mahabaleshwar Rd",
+            activity: "09:30 AM – 12:30 PM (3 hrs explore): Walk Bhilar ('India's First Book Village') with painted library homes, then spend 1.5 hrs at Mapro Garden.",
+            food: "Mapro Garden's iconic Fresh December Strawberries with Whipped Cream, Wood-Fired Pizza, and Grilled Sandwiches.",
+            suggestions: ["Both Bhilar and Mapro Garden sit directly on the main Panchgani–Mahabaleshwar highway.", "Buy fruit crushes, syrups, and wholesale chikki packs at Mapro."],
+            foodGuide: {
+              region: "Gureghar – Bhilar Strawberry Belt",
+              dishes: ["Fresh Strawberries with Whipped Cream", "Wood-Fired Margherita & Farmhouse Pizza", "Grilled Cheese Sandwich", "Mulberry & Raspberry Crush"],
+              restaurants: [
+                { name: "Mapro Garden Restaurant (Gureghar)", price: "₹200–₹400", dish: "Famous Menu: Fresh December Strawberry Cream, Wood-Fired Pizzas, Grill Sandwiches & Strawberry Ice Cream." },
+                { name: "Parradise by Meher Cafe (Bhose–Mahabaleshwar Rd)", price: "₹180–₹320", dish: "Famous Menu: Berry Milkshakes, Garlic Bread, Maggi & Mountain View Chai." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "भ्रमण व स्ट्रॉबेरी (3 घंटे)", name: "भिलार पुस्तकों का गाँव और मैप्रो गार्डन", category: "भ्रमण व स्नैक्स • 3 घंटे", highway: "पंचगनी–महाबलेश्वर रोड",
+            activity: "सुबह 09:30 – दोपहर 12:30 (3 घंटे भ्रमण): भारत के पहले 'पुस्तकों के गाँव' भिलार की चित्रित लाइब्रेरी देखें और मैप्रो गार्डन में 1.5 घंटे बिताएं।",
+            food: "मैप्रो गार्डन की प्रसिद्ध ताजी दिसंबर स्ट्रॉबेरी क्रीम, वुड-फायर्ड पिज़्ज़ा और ग्रिल्ड सैंडविच।",
+            suggestions: ["भिलार और मैप्रो गार्डन दोनों मुख्य पंचगनी–महाबलेश्वर हाईवे पर ही स्थित हैं।", "मैप्रो से फ्रूट क्रश, सिरप और चिक्की खरीदें।"],
+            foodGuide: {
+              region: "गुरेघर – भिलार स्ट्रॉबेरी बेल्ट",
+              dishes: ["ताजी स्ट्रॉबेरी और व्हिप्ड क्रीम", "वुड-फायर्ड पिज़्ज़ा", "ग्रिल्ड चीज़ सैंडविच", "मलबेरी और रास्पबेरी क्रश"],
+              restaurants: [
+                { name: "मैप्रो गार्डन रेस्टोरेंट (गुरेघर)", price: "₹200–₹400", dish: "मशहूर मेन्यू: ताजी दिसंबर स्ट्रॉबेरी क्रीम, वुड-फायर्ड पिज़्ज़ा, ग्रिल सैंडविच और स्ट्रॉबेरी आइसक्रीम।" },
+                { name: "पैराडाइज बाय मेहर कैफे (भोसे–महाबलेश्वर रोड)", price: "₹180–₹320", dish: "मशहूर मेन्यू: बेरी मिल्कशेक, गार्लिक ब्रेड, मैगी और माउंटेन व्यू चाय।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "भ्रमंती व स्ट्रॉबेरी (३ तास)", name: "भिलार पुस्तकांचे गाव आणि मॅप्रो गार्डन", category: "भ्रमंती व नाश्ता • ३ तास", highway: "पाचगणी–महाबळेश्वर रोड",
+            activity: "सकाळी ०९:३० – दुपारी १२:३० (३ तास भ्रमंती): भारतातील पहिले 'पुस्तकांचे गाव' भिलार येथील रंगीत घरे आणि ग्रंथालये पहा, त्यानंतर मॅप्रो गार्डनला भेट द्या.",
+            food: "मॅप्रो गार्डनची जगप्रसिद्ध ताजी स्ट्रॉबेरी विथ क्रीम, वुड-फायर्ड पिझ्झा आणि ग्रिल्ड सँडविच.",
+            suggestions: ["भिलार आणि मॅप्रो गार्डन दोन्ही मुख्य पाचगणी–महाबळेश्वर महामार्गावरच आहेत.", "मॅप्रोमधून फ्रूट क्रश, सरबते आणि चिक्की खरेदी करा."],
+            foodGuide: {
+              region: "गुरेघर – भिलार स्ट्रॉबेरी पट्टा",
+              dishes: ["ताजी स्ट्रॉबेरी विथ व्हिप्ड क्रीम", "वुड-फायर्ड पिझ्झा", "ग्रिल्ड चीज सँडविच", "मलबेरी व रास्पबेरी क्रश"],
+              restaurants: [
+                { name: "मॅप्रो गार्डन रेस्टोरंट (गुरेघर)", price: "₹200–₹400", dish: "प्रसिद्ध मेनू: ताजी डिसेंबर स्ट्रॉबेरी क्रीम, वुड-फायर्ड पिझ्झा, ग्रिल सँडविच आणि स्ट्रॉबेरी आईस्क्रीम." },
+                { name: "पॅराडाईज बाय मेहर कॅफे (भोसे–महाबळेश्वर रोड)", price: "₹180–₹320", dish: "प्रसिद्ध मेनू: बेरी मिल्कशेक, गार्लिक ब्रेड, मॅगी आणि माउंटन व्ह्यू चहा." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 3, arrMin: 2760, depMin: 2850, km: 612, type: "food", color: "#f59e0b",
+        lat: 17.9244, lon: 73.6586,
+        i18n: {
+          en: {
+            haltLabel: "Lunch Halt (1h 30m)", name: "Mahabaleshwar Famous Thali Lunch", category: "Lunch Stop • 1 Hr 30 Mins", highway: "SH-72",
+            activity: "01:00 PM – 02:30 PM (1 hr 30 mins lunch): Group lunch in Mahabaleshwar town.",
+            food: "Vyanjan (famous unlimited Gujarati/Rajasthani thali), A Food Affair Resto, or Cafe Peter (~₹250–₹450/person).",
+            suggestions: ["Check into your Mahabaleshwar budget hotel/MTDC resort right after lunch.", "Confirm at the Mahabaleshwar entry booth if 17-seaters can go up to Arthur's Seat or hire 2 local sumos/taxis."],
+            foodGuide: {
+              region: "Mahabaleshwar Main Market & Town",
+              dishes: ["Unlimited Gujarati & Rajasthani Thali", "Corn Patties & Chana Jor Garam", "Mulberry Cream", "Strawberry Fudge & Chikki"],
+              restaurants: [
+                { name: "Vyanjan Restaurant (Mahabaleshwar)", price: "₹300–₹420", dish: "Famous Menu: Legendary unlimited Gujarati/Rajasthani Thali with Aamras/Basundi, Dal-Baati & Farsan." },
+                { name: "A Food Affair Resto (Panchgani–Mahabaleshwar Rd)", price: "₹250–₹400", dish: "Famous Menu: Group-friendly North Indian Thalis, Paneer Handi & Biryani." },
+                { name: "Cafe Peter / Mughlai Zaika (Main Market)", price: "₹220–₹380", dish: "Famous Menu: Burgers, Pasta, Chicken Tikka & Hot Chocolate." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "लंच हॉल्ट (1 घं 30 मि)", name: "महाबलेश्वर प्रसिद्ध थाली लंच", category: "दोपहर का भोजन • 1 घंटा 30 मिनट", highway: "SH-72",
+            activity: "दोपहर 01:00 – 02:30 (1 घंटा 30 मिनट लंच): महाबलेश्वर शहर में ग्रुप लंच।",
+            food: "व्यंजन (प्रसिद्ध अनलिमिटेड गुजराती/राजस्थानी थाली), ए फ़ूड अफेयर रेस्टो या कैफे पीटर (~₹250–₹450 प्रति व्यक्ति)।",
+            suggestions: ["लंच के तुरंत बाद अपने महाबलेश्वर होटल / MTDC रिसॉर्ट में चेक-इन करें।", "एंट्री बूथ पर पूछ लें कि आर्थर सीट के लिए 17-सीटर जा सकती है या 2 लोकल टैक्सी लेनी होंगी।"],
+            foodGuide: {
+              region: "महाबलेश्वर मुख्य बाज़ार और शहर",
+              dishes: ["अनलिमिटेड गुजराती और राजस्थानी थाली", "कॉर्न पैटीज़ और चना जोर गरम", "मलबेरी क्रीम", "स्ट्रॉबेरी फ़ज और चिक्की"],
+              restaurants: [
+                { name: "व्यंजन रेस्टोरेंट (महाबलेश्वर)", price: "₹300–₹420", dish: "मशहूर मेन्यू: प्रसिद्ध अनलिमिटेड गुजराती/राजस्थानी थाली, आमरस/बासुंदी, दाल-बाटी और फरसाण।" },
+                { name: "ए फ़ूड अफेयर रेस्टो (पंचगनी–महाबलेश्वर रोड)", price: "₹250–₹400", dish: "मशहूर मेन्यू: ग्रुप के लिए नॉर्थ इंडियन थाली, पनीर हांडी और बिरयानी।" },
+                { name: "कैफे पीटर / मुगलई ज़ायका (मेन मार्केट)", price: "₹220–₹380", dish: "मशहूर मेन्यू: बर्गर, पास्ता, चिकन टिक्का और हॉट चॉकलेट।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "दुपारचे जेवण (१ तास ३० मि)", name: "महाबळेश्वर प्रसिद्ध थाळी जेवण", category: "दुपारचे जेवण • १ तास ३० मिनिटे", highway: "SH-72",
+            activity: "दुपारी ०१:०० – ०२:३० (१ तास ३० मिनिटे जेवण): महाबळेश्वर शहरात ग्रुप लंच.",
+            food: "व्यंजन (प्रसिद्ध अनलिमिटेड गुजराती/राजस्थानी थाळी), अ फूड अफेअर रेस्टो किंवा कॅफे पीटर (~₹250–₹450 प्रति व्यक्ती).",
+            suggestions: ["जेवणानंतर लगेच महाबळेश्वर येथील बजेट हॉटेल / MTDC रिसॉर्टमध्ये चेक-इन करा.", "आर्थर सीट पॉइंटसाठी १७-सीटर बसला परवानगी आहे का याची नाक्यावर खात्री करा."],
+            foodGuide: {
+              region: "महाबळेश्वर मुख्य बाजारपेठ व शहर",
+              dishes: ["अनलिमिटेड गुजराती व राजस्थानी थाळी", "कॉर्न पॅटीस व चणा जोर गरम", "मलबेरी क्रीम", "स्ट्रॉबेरी फज व चिक्की"],
+              restaurants: [
+                { name: "व्यंजन रेस्टोरंट (महाबळेश्वर)", price: "₹300–₹420", dish: "प्रसिद्ध मेनू: जगप्रसिद्ध अनलिमिटेड गुजराती/राजस्थानी थाळी, आमरस/बासुंदी, दाल-बाटी व फरसाण." },
+                { name: "अ फूड अफेअर रेस्टो (पाचगणी–महाबळेश्वर रोड)", price: "₹250–₹400", dish: "प्रसिद्ध मेनू: ग्रुपसाठी नॉर्थ इंडियन थाळी, पनीर हंडी व बिर्याणी." },
+                { name: "कॅफे पीटर / मुघलाई झायका (मेन मार्केट)", price: "₹220–₹380", dish: "प्रसिद्ध मेनू: बर्गर, पास्ता, चिकन टिक्का आणि हॉट चॉकलेट." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 3, arrMin: 2880, depMin: 3930, km: 625, type: "stay", color: "#a78bfa",
+        lat: 17.9395, lon: 73.6435,
+        i18n: {
+          en: {
+            haltLabel: "Viewpoints, Boating & Night 3", name: "Arthur's Seat & Venna Lake (Night 3 Stay)", category: "Explore, Dinner & Night 3 Stay", highway: "Mahabaleshwar Local",
+            activity: "03:00 PM – 07:00 PM (4 hrs explore): Valley views at Arthur's Seat & Kate's Point, sunset boating at Venna Lake; 08:00 PM Dinner & Night 3 Stay until 08:30 AM.",
+            food: "Roasted corn (bhutta), hot strawberry cream, and fudge at Venna Lake & Main Market; Night 3 Stay at MTDC Holiday Resort / Hotel Dreamland.",
+            suggestions: ["Visit Kate's Point and Elephant's Head Point on the same loop before Venna Lake.", "Depart at 08:30 AM next morning for Pratapgad Fort."],
+            foodGuide: {
+              region: "Venna Lake Promenade & Market Evening",
+              dishes: ["Charcoal Roasted Bhutta (Corn)", "Hot Strawberry with Fresh Cream", "Hot Chocolate & Caramel Fudge", "Vada Pav & Misal"],
+              restaurants: [
+                { name: "Venna Lake Lakeside Food Stalls", price: "₹60–₹180", dish: "Famous Menu: Masala Roasted Corn (Bhutta), Fresh Strawberry Cream Cups & Hot Soup by the lake." },
+                { name: "Bagicha Corner (Near Venna Lake)", price: "₹120–₹250", dish: "Famous Menu: Famous Strawberry Cream, Corn Patties & Fresh Mulberry Juice." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "व्यू पॉइंट, बोटिंग व रात 3", name: "आर्थर सीट और वेन्ना लेक (तीसरी रात मुक्काम)", category: "भ्रमण, डिनर व रात 3 विश्राम", highway: "महाबलेश्वर लोकल",
+            activity: "दोपहर 03:00 – शाम 07:00 (4 घंटे भ्रमण): आर्थर सीट और केट्स पॉइंट के नज़ारे, वेन्ना लेक में बोटिंग; रात 08:00 बजे डिनर और सुबह 08:30 तक विश्राम।",
+            food: "वेन्ना लेक पर भुना भुट्टा, ताजी स्ट्रॉबेरी क्रीम और फ़ज; रात 3 का स्टे MTDC हॉलिडे रिसॉर्ट / होटल ड्रीमलैंड में।",
+            suggestions: ["वेन्ना लेक जाने से पहले केट्स पॉइंट और एलिफेंट हेड पॉइंट भी देखें।", "अगली सुबह 08:30 बजे प्रतापगढ़ किले के लिए प्रस्थान करें।"],
+            foodGuide: {
+              region: "वेन्ना लेक और महाबलेश्वर मार्केट शाम",
+              dishes: ["कोयले पर भुना मसाला भुट्टा", "ताजी स्ट्रॉबेरी और फ्रेश क्रीम", "हॉट चॉकलेट और कैरेमल फ़ज", "वड़ा पाव और मिसल"],
+              restaurants: [
+                { name: "वेन्ना लेक लेकसाइड फ़ूड स्टॉल्स", price: "₹60–₹180", dish: "मशहूर मेन्यू: झील किनारे मसाला भुना भुट्टा, फ्रेश स्ट्रॉबेरी क्रीम और गरम सूप।" },
+                { name: "बगीचा कॉर्नर (वेन्ना लेक के पास)", price: "₹120–₹250", dish: "मशहूर मेन्यू: प्रसिद्ध स्ट्रॉबेरी क्रीम, कॉर्न पैटीज़ और ताजा मलबेरी जूस।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "पॉइंट्स, बोटिंग व रात्र ३", name: "आर्थर सीट व वेण्णा लेक (तिसरा मुक्काम)", category: "भ्रमंती, जेवण व रात्र ३ मुक्काम", highway: "महाबळेश्वर लोकल",
+            activity: "दुपारी ०३:०० – संध्याकाळी ०७:०० (४ तास भ्रमंती): आर्थर सीट व केट्स पॉइंट दर्शन, वेण्णा लेकवर सूर्यास्त बोटिंग; रात्री ०८:०० जेवण व सकाळी ०८:३० पर्यंत मुक्काम.",
+            food: "वेण्णा लेकवर भाजलेले कणीस, ताजी स्ट्रॉबेरी क्रीम आणि फज; रात्र ३ मुक्काम MTDC हॉलिडे रिसॉर्ट / हॉटेल ड्रीमलँड येथे.",
+            suggestions: ["वेण्णा लेकला जाण्यापूर्वी केट्स पॉइंट आणि एलिफंट हेड पॉइंट नक्की पहा.", "दुसऱ्या दिवशी सकाळी ०८:३० वाजता प्रतापगडाकडे निघा."],
+            foodGuide: {
+              region: "वेण्णा लेक व मुख्य बाजारपेठ संध्याकाळ",
+              dishes: ["निखाऱ्यावर भाजलेले मसाला कणीस", "ताजी स्ट्रॉबेरी विथ फ्रेश क्रीम", "हॉट चॉकलेट व कॅरॅमल फज", "वडा पाव व मिसळ"],
+              restaurants: [
+                { name: "वेण्णा लेक लेकसाईड फूड स्टॉल्स", price: "₹60–₹180", dish: "प्रसिद्ध मेनू: तलावाकाठी मसाला भाजलेले कणीस, फ्रेश स्ट्रॉबेरी क्रीम कप आणि गरम सूप." },
+                { name: "बगीचा कॉर्नर (वेण्णा लेकजवळ)", price: "₹120–₹250", dish: "प्रसिद्ध मेनू: प्रसिद्ध स्ट्रॉबेरी क्रीम, कॉर्न पॅटीस आणि ताजा तुतीचा (मलबेरी) रस." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 4, arrMin: 3975, depMin: 4125, km: 647, type: "hill", color: "#10b981",
+        lat: 17.9372, lon: 73.5786,
+        i18n: {
+          en: {
+            haltLabel: "Explore Fort (2h 30m)", name: "Pratapgad Fort", category: "Explore Fort • 2 Hrs 30 Mins", highway: "Ambenali Ghat (SH-72)",
+            activity: "09:15 AM – 11:45 AM (2 hrs 30 mins explore): Climb upper & lower fort, visit Bhavani Mata Temple and Shivaji Maharaj's statue, then descend Ambenali Ghat.",
+            food: "Hot kanda bhaji, pithla-bhakri, and kokum sharbat at stalls near the fort base (~₹80–₹150/person).",
+            suggestions: ["Pratapgad sits directly on the Mahabaleshwar–Poladpur road (SH-72).", "Daylight descent through Ambenali Ghat (11:45 AM – 01:45 PM) offers lush valley views."],
+            foodGuide: {
+              region: "Pratapgad Fort Foothills & Ambenali Ghat",
+              dishes: ["Zunka Bhakri with Thecha", "Crispy Kanda & Batata Bhaji", "Chilled Kokum Sharbat", "Taak (Buttermilk)"],
+              restaurants: [
+                { name: "Pratapgad Foothill Gramin Stalls (Kumbhrosi)", price: "₹80–₹160", dish: "Famous Menu: Wood-fired Zunka Bhakri, Kanda Bhaji & fresh Kokum Sharbat after fort climb." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "किला भ्रमण (2 घं 30 मि)", name: "प्रतापगढ़ किला", category: "किला भ्रमण • 2 घंटे 30 मिनट", highway: "आंबेनळी घाट (SH-72)",
+            activity: "सुबह 09:15 – 11:45 (2 घंटे 30 मिनट): ऊपरी और निचला किला, भवानी माता मंदिर और छत्रपति शिवाजी महाराज की प्रतिमा देखें, फिर आंबेनळी घाट उतरें।",
+            food: "किले के नीचे ग्रामीण स्टॉल्स पर गरमागरम कांदा भजी, पिठला-भाकरी और कोकम शरबत (~₹80–₹150 प्रति व्यक्ति)।",
+            suggestions: ["प्रतापगढ़ सीधे महाबलेश्वर–पोलादपुर मार्ग (SH-72) पर ही स्थित है।", "दिन के उजाले में आंबेनळी घाट (11:45 AM – 01:45 PM) का सफर बेहद खूबसूरत है।"],
+            foodGuide: {
+              region: "प्रतापगढ़ किला तलहटी और आंबेनळी घाट",
+              dishes: ["झुनका भाकरी और ठेचा", "कुरकुरी कांदा व बटाटा भजी", "ठंडा कोकम शरबत", "मट्ठा / छाछ"],
+              restaurants: [
+                { name: "प्रतापगढ़ तलहटी ग्रामीण स्टॉल्स (कुंभरोशी)", price: "₹80–₹160", dish: "मशहूर मेन्यू: चूल्हे की झुनका भाकरी, कांदा भजी और ताजा कोकम शरबत।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "प्रतापगड दर्शन (२ तास ३० मि)", name: "प्रतापगड किल्ला", category: "किल्ला भ्रमंती • २ तास ३० मिनिटे", highway: "आंबेनळी घाट (SH-72)",
+            activity: "सकाळी ०९:१५ – ११:४५ (२ तास ३० मिनिटे): बालेकिल्ला, भवानी माता मंदिर आणि छत्रपती शिवाजी महाराजांचा अश्वारूढ पुतळा पहा, त्यानंतर आंबेनळी घाट उतरा.",
+            food: "गडाच्या पायथ्याशी ग्रामीण स्टॉल्सवर गरमागरम कांदा भजी, पिठलं-भाकरी आणि कोकम सरबत (~₹80–₹150 प्रति व्यक्ती).",
+            suggestions: ["प्रतापगड थेट महाबळेश्वर–पोलादपूर रस्त्यावरच (SH-72) आहे.", "दिवसाच्या उजेडात आंबेनळी घाटातून (११:४५ AM – ०१:४५ PM) उतरताना निसर्गरम्य दऱ्या दिसतात."],
+            foodGuide: {
+              region: "प्रतापगड पायथा व आंबेनळी घाट",
+              dishes: ["झुणका भाकरी व ठेचा", "कुरकुरीत कांदा व बटाटा भजी", "थंडगार कोकम सरबत", "ताक"],
+              restaurants: [
+                { name: "प्रतापगड पायथा ग्रामीण स्टॉल्स (कुंभरोशी)", price: "₹80–₹160", dish: "प्रसिद्ध मेनू: चुलीवरची झुणका भाकरी, कांदा भजी आणि ताजे कोकम सरबत." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 4, arrMin: 4245, depMin: 4320, km: 695, type: "food", color: "#f59e0b",
+        lat: 17.9818, lon: 73.4651,
+        i18n: {
+          en: {
+            haltLabel: "Highway Lunch (1h 15m)", name: "Poladpur / Khed NH-66 Junction", category: "Lunch Stop • 1 Hr 15 Mins", highway: "NH-66 (Mumbai–Goa Hwy)",
+            activity: "01:45 PM – 03:00 PM (1 hr 15 mins lunch): Highway lunch halt right after exiting Ambenali Ghat onto NH-66 before turning toward Dapoli.",
+            food: "Hotel Shelar Dhaba (Poladpur), Shri Vitthalraj Udupi (NH-66), or Hotel Vedant / Mast Malwani at Khed Phata (~₹150–₹280/person).",
+            suggestions: ["All three sit directly on NH-66 with ample space to park a 17-seater mini-bus.", "Turn right at Khed–Bharane Phata onto SH-96 for a smooth 45-km drive to Dapoli & Ladghar."],
+            foodGuide: {
+              region: "Poladpur – Khed Mumbai–Goa Highway (NH-66)",
+              dishes: ["Malvani Chicken & Fish Thali", "Kombdi Vade", "South Indian Paper Dosa & Udupi Thali", "Solkadhi"],
+              restaurants: [
+                { name: "Hotel Shelar Dhaba & Family Restaurant (Poladpur NH-66)", price: "₹160–₹280", dish: "Famous Menu: Highway Veg & Non-Veg Thalis, Dal Tadka & Tandoori Roti (bus parking right outside)." },
+                { name: "Hotel Mast Malwani / Hotel Vedant (Khed–Bharane Phata)", price: "₹180–₹300", dish: "Famous Menu: Malvani Chicken/Fish Thali, Kombdi Vade & Solkadhi." },
+                { name: "Shri Vitthalraj Udupi Restaurant (Poladpur NH-66)", price: "₹100–₹180", dish: "Famous Menu: Fast South Indian Thali, Masala Dosa, Idli-Sambar & Filter Coffee." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "हाईवे लंच (1 घं 15 मि)", name: "पोलादपुर / खेड NH-66 जंक्शन", category: "दोपहर का भोजन • 1 घंटा 15 मिनट", highway: "NH-66 (मुंबई–गोवा हाईवे)",
+            activity: "दोपहर 01:45 – 03:00 (1 घंटा 15 मिनट लंच): आंबेनळी घाट उतरकर मुंबई–गोवा हाईवे (NH-66) पर लंच के लिए रुकें, फिर दापोली मुड़ें।",
+            food: "होटल शेलार ढाबा (पोलादपुर), श्री विट्ठलराज उडुपी (NH-66) या होटल वेदांत / मस्त मालवणी खेड फाटा (~₹150–₹280 प्रति व्यक्ति)।",
+            suggestions: ["तीनों रेस्टोरेंट सीधे NH-66 पर हैं और 17-सीटर बस के लिए पर्याप्त पार्किंग है।", "खेड–भरणे फाटा से दाएं मुड़कर SH-96 से दापोली और लाडघर जाएं।"],
+            foodGuide: {
+              region: "पोलादपुर – खेड मुंबई–गोवा हाईवे (NH-66)",
+              dishes: ["मालवणी चिकन और फिश थाली", "कोंबडी वड़े", "साउथ इंडियन पेपर डोसा व उडुपी थाली", "सोलकढ़ी"],
+              restaurants: [
+                { name: "होटल शेलार ढाबा एंड फैमिली रेस्टोरेंट (पोलादपुर NH-66)", price: "₹160–₹280", dish: "मशहूर मेन्यू: हाईवे वेज व नॉन-वेज थाली, दाल तड़का और तंदूरी रोटी (बाहर बस पार्किंग)।" },
+                { name: "होटल मस्त मालवणी / होटल वेदांत (खेड–भरणे फाटा)", price: "₹180–₹300", dish: "मशहूर मेन्यू: मालवणी चिकन/फिश थाली, कोंबडी वड़े और सोलकढ़ी।" },
+                { name: "श्री विट्ठलराज उडुपी रेस्टोरेंट (पोलादपुर NH-66)", price: "₹100–₹180", dish: "मशहूर मेन्यू: तेज़ सर्विस साउथ इंडियन थाली, मसाला डोसा, इडली-सांभर और फ़िल्टर कॉफ़ी।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "हायवे जेवण (१ तास १५ मि)", name: "पोलादपूर / खेड NH-66 जंक्शन", category: "दुपारचे जेवण • १ तास १५ मिनिटे", highway: "NH-66 (मुंबई–गोवा महामार्ग)",
+            activity: "दुपारी ०१:४५ – ०३:०० (१ तास १५ मिनिटे जेवण): आंबेनळी घाट उतरल्यावर मुंबई–गोवा महामार्गावर (NH-66) दुपारचे जेवण व नंतर दापोलीकडे प्रस्थान.",
+            food: "हॉटेल शेलार ढाबा (पोलादपूर), श्री विठ्ठलराज उडुपी (NH-66) किंवा हॉटेल वेदांत / मस्त मालवणी खेड फाटा (~₹150–₹280 प्रति व्यक्ती).",
+            suggestions: ["तिन्ही हॉटेल्स थेट NH-66 वर असून १७-सीटर बससाठी प्रशस्त पार्किंग आहे.", "खेड–भरणे फाट्यावरून उजवीकडे वळून SH-96 ने दापोली व लाडघरकडे जा."],
+            foodGuide: {
+              region: "पोलादपूर – खेड मुंबई–गोवा महामार्ग (NH-66)",
+              dishes: ["मालवणी चिकन व फिश थाळी", "कोंबडी वडे", "साऊथ इंडियन पेपर डोसा व उडुपी थाळी", "सोलकढी"],
+              restaurants: [
+                { name: "हॉटेल शेलार ढाबा अँड फॅमिली रेस्टोरंट (पोलादपूर NH-66)", price: "₹160–₹280", dish: "प्रसिद्ध मेनू: हायवे शाकाहारी व मांसाहारी थाळी, दाल तडका आणि तंदूरी रोटी (बाहेर बस पार्किंग)." },
+                { name: "हॉटेल मस्त मालवणी / हॉटेल वेदांत (खेड–भरणे फाटा)", price: "₹180–₹300", dish: "प्रसिद्ध मेनू: मालवणी चिकन/फिश थाळी, कोंबडी वडे आणि सोलकढी." },
+                { name: "श्री विठ्ठलराज उडुपी रेस्टोरंट (पोलादपूर NH-66)", price: "₹100–₹180", dish: "प्रसिद्ध मेनू: साऊथ इंडियन थाळी, मसाला डोसा, इडली-सांबार आणि फिल्टर कॉफी." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 4, arrMin: 4410, depMin: 5400, km: 750, type: "stay", color: "#a78bfa",
+        lat: 17.7163, lon: 73.1246,
+        i18n: {
+          en: {
+            haltLabel: "Beach Sunset, Dinner & Night 4", name: "Ladghar Beach (Night 4 Stay)", category: "Beach, Dinner & Night 4 Stay", highway: "SH-96 Dapoli",
+            activity: "04:30 PM – 06:30 PM Reddish-sand beach sunset & water sports; 08:00 PM Konkani Dinner & Night 4 Stay until 09:00 AM.",
+            food: "Sagar Sawali Beach Resort, Kalp at Ladghar, or Kokan Gharte Homestay (~₹1,000–₹1,600/room).",
+            suggestions: ["Ladghar ('Tamas Teerth') glows deep red in the setting sun.", "Walk 5 minutes along the southern rocky headland to Datta Mandir overlooking the waves."],
+            foodGuide: {
+              region: "Ladghar Beach (Tamas Teerth), Dapoli",
+              dishes: ["Surmai (Kingfish) Rava Fry Thali", "Pomfret Curry & Bhakri", "Amboli with Kala Vatana Usal (Veg)", "Ukadiche Modak & Solkadhi"],
+              restaurants: [
+                { name: "Sagar Sawali Beach Resort Restaurant (Ladghar)", price: "₹220–₹380", dish: "Famous Menu: Fresh Surmai/Pomfret Thali, Prawns Masala, Veg Konkani Thali & chilled Solkadhi." },
+                { name: "Kalp – The Restaurant & Homestay Kitchens (Ladghar)", price: "₹180–₹320", dish: "Famous Menu: Home-style Rice Bhakri, Bangda Fry, Valache Birdhe (Veg) & Ukadiche Modak." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "सूर्यास्त, डिनर व रात 4", name: "लाडघर बीच (चौथी रात मुक्काम)", category: "बीच, डिनर व रात 4 विश्राम", highway: "SH-96 दापोली",
+            activity: "शाम 04:30 – 06:30 लाल रेत वाले समुद्र तट पर सूर्यास्त और वॉटर स्पोर्ट्स; रात 08:00 बजे कोंकणी डिनर और सुबह 09:00 तक विश्राम।",
+            food: "सागर सावली बीच रिसॉर्ट, कल्प एट लाडघर या कोकण घरटे होमस्टे (~₹1,000–₹1,600/रूम)।",
+            suggestions: ["डूबते सूरज की रोशनी में लाडघर ('तामस तीर्थ') की रेत लाल चमकती है।", "दक्षिणी चट्टानी छोर पर 5 मिनट पैदल चलकर समुद्र के सामने दत्त मंदिर के दर्शन करें।"],
+            foodGuide: {
+              region: "लाडघर बीच (तामस तीर्थ), दापोली",
+              dishes: ["सुरमई रवा फ्राई थाली", "पॉम्फ्रेट करी और चावल की भाकरी", "आंबोली और काला वटाणा उसळ (वेज)", "उकडीचे मोदक और सोलकढ़ी"],
+              restaurants: [
+                { name: "सागर सावली बीच रिसॉर्ट रेस्टोरेंट (लाडघर)", price: "₹220–₹380", dish: "मशहूर मेन्यू: ताजी सुरमई/पॉम्फ्रेट थाली, प्रॉन्स मसाला, वेज कोंकणी थाली और ठंडी सोलकढ़ी।" },
+                { name: "कल्प रेस्टोरेंट और होमस्टे किचन (लाडघर)", price: "₹180–₹320", dish: "मशहूर मेन्यू: घर जैसी चावल की भाकरी, बांगड़ा फ्राई, वालाचे बिरडे (वेज) और उकडीचे मोदक।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "सूर्यास्त, जेवण व रात्र ४", name: "लाडघर बीच (चौथा मुक्काम)", category: "समुद्रकिनारा, जेवण व रात्र ४ मुक्काम", highway: "SH-96 दापोली",
+            activity: "संध्याकाळी ०४:३० – ०६:३० तांबूस वाळूच्या किनाऱ्यावर सूर्यास्त व वॉटर स्पोर्ट्स; रात्री ०८:०० कोकणी जेवण व सकाळी ०९:०० पर्यंत मुक्काम.",
+            food: "सागर सावली बीच रिसॉर्ट, कल्प अ‍ॅट लाडघर किंवा कोकण घरटे होमस्टे (~₹1,000–₹1,600/रूम).",
+            suggestions: ["मावळत्या सूर्याच्या प्रकाशात लाडघर ('तामस तीर्थ') येथील वाळू लालसर चमकते.", "दक्षिणेकडील खडकाळ टोकावर ५ मिनिटे चालत जाऊन लाटांसमोरच्या दत्त मंदिराचे दर्शन घ्या."],
+            foodGuide: {
+              region: "लाडघर बीच (तामस तीर्थ), दापोली",
+              dishes: ["सुरमई रवा फ्राय थाळी", "पापलेट कालवण व तांदळाची भाकरी", "आंबोळी व काळ्या वाटाण्याची उसळ (शाकाहारी)", "उकडीचे मोदक व सोलकढी"],
+              restaurants: [
+                { name: "सागर सावली बीच रिसॉर्ट रेस्टोरंट (लाडघर)", price: "₹220–₹380", dish: "प्रसिद्ध मेनू: ताजी सुरमई/पापलेट थाळी, प्रॉन्स मसाला, शाकाहारी कोकणी थाळी आणि थंडगार सोलकढी." },
+                { name: "कल्प रेस्टोरंट व होमस्टे किचन (लाडघर)", price: "₹180–₹320", dish: "प्रसिद्ध मेनू: घरगुती तांदळाची भाकरी, बांगडा फ्राय, वालाचे बिरडे (शाकाहारी) आणि उकडीचे मोदक." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 5, arrMin: 5430, depMin: 5610, km: 765, type: "beach", color: "#06b6d4",
+        lat: 17.8139, lon: 73.0933,
+        i18n: {
+          en: {
+            haltLabel: "Harbor & Sea Fort (3h)", name: "Harnai Port & Suvarnadurg Fort", category: "Explore Harbor & Fort • 3 Hrs", highway: "Dapoli Coastal Rd",
+            activity: "09:30 AM – 12:30 PM (3 hrs explore): Walk colorful Harnai fishing harbor and take a local ferry boat across to Suvarnadurg sea fort.",
+            food: "Breakfast before departure: Konkani Ghavan-Chutney and Ukadiche Modak at your beach resort.",
+            suggestions: ["Early risers can visit Harnai fish auction between 7:30 AM and 8:45 AM when trawlers unload their catch.", "Also view Kanakdurg and Fatehgad right beside the Harnai lighthouse."],
+            foodGuide: {
+              region: "Harnai Fishing Harbor & Lighthouse",
+              dishes: ["Ghavan with Coconut Chutney", "Amboli & Usal", "Fresh Catch Fried Fish", "Kokum Sherbet"],
+              restaurants: [
+                { name: "Majgaonkar Cuisine / Malti Restaurant (Harnai Beach Rd)", price: "₹180–₹320", dish: "Famous Menu: Fresh-off-the-boat Pomfret/Surmai Fry, Bangda Curry & Rice Bhakri." },
+                { name: "Zahkas Misal Mandre Bandhu (Dapoli)", price: "₹70–₹130", dish: "Famous Menu: Morning Konkani-style Misal Pav, Pohe & Chai." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "बंदरगाह व जलदुर्ग (3 घंटे)", name: "हर्णे बंदरगाह और सुवर्णदुर्ग किला", category: "बंदरगाह व किला • 3 घंटे", highway: "दापोली कोस्टल रोड",
+            activity: "सुबह 09:30 – दोपहर 12:30 (3 घंटे भ्रमण): रंग-बिरंगी मछली पकड़ने वाली नावों का हर्णे बंदरगाह देखें और लोकल नाव से सुवर्णदुर्ग समुद्री किले पर जाएं।",
+            food: "प्रस्थान से पहले रिसॉर्ट में कोंकणी घावन-चटनी और उकडीचे मोदक का नाश्ता।",
+            suggestions: ["जल्दी उठने वाले यात्री सुबह 7:30 से 8:45 के बीच हर्णे की प्रसिद्ध मछली नीलामी देख सकते हैं।", "हर्णे लाइटहाउस के पास कनकदुर्ग और फतेहगढ़ भी देखें।"],
+            foodGuide: {
+              region: "हर्णे फिशिंग हार्बर और लाइटहाउस",
+              dishes: ["नारियल चटनी के साथ घावन", "आंबोली और उसळ", "ताजी तली हुई मछली", "कोकम शरबत"],
+              restaurants: [
+                { name: "माजगांवकर कुजीन / मालती रेस्टोरेंट (हर्णे बीच रोड)", price: "₹180–₹320", dish: "मशहूर मेन्यू: नाव से उतरी ताजी पॉम्फ्रेट/सुरमई फ्राई, बांगड़ा करी और चावल की भाकरी।" },
+                { name: "झकास मिसल मांद्रे बंधु (दापोली)", price: "₹70–₹130", dish: "मशहूर मेन्यू: सुबह की कोंकणी स्टाइल मिसल पाव, पोहे और चाय।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "बंदर व सुवर्णदुर्ग (३ तास)", name: "हर्णे बंदर व सुवर्णदुर्ग किल्ला", category: "बंदर व जलदुर्ग • ३ तास", highway: "दापोली कोस्टल रोड",
+            activity: "सकाळी ०९:३० – दुपारी १२:३० (३ तास भ्रमंती): रंगीबेरंगी मासेमारी बोटींचे हर्णे बंदर पहा आणि स्थानिक होडीने सुवर्णदुर्ग जलदुर्गावर जा.",
+            food: "निघण्यापूर्वी रिसॉर्टवर कोकणी घावन-चटणी आणि उकडीचे मोदक यांचा नाश्ता.",
+            suggestions: ["लवकर उठणाऱ्यांना सकाळी ७:३० ते ८:४५ दरम्यान हर्णे बंदरातील प्रसिद्ध मासळी लिलाव पाहता येईल.", "हर्णे दीपगृहाजवळील कनकदुर्ग व फत्तेगडही पहा."],
+            foodGuide: {
+              region: "हर्णे मासेमारी बंदर व दीपगृह",
+              dishes: ["नारळाच्या चटणीसोबत घावन", "आंबोळी व उसळ", "ताजे तळलेले मासे", "कोकम सरबत"],
+              restaurants: [
+                { name: "माजगावकर कुझिन / मालती रेस्टोरंट (हर्णे बीच रोड)", price: "₹180–₹320", dish: "प्रसिद्ध मेनू: ताजे पापलेट/सुरमई फ्राय, बांगड्याचे कालवण आणि तांदळाची भाकरी." },
+                { name: "झकास मिसळ मांद्रे बंधू (दापोली)", price: "₹70–₹130", dish: "प्रसिद्ध मेनू: सकाळची कोकणी पद्धतीची मिसळ पाव, पोहे आणि चहा." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 5, arrMin: 5640, depMin: 6960, km: 785, type: "stay", color: "#a78bfa",
+        lat: 17.7689, lon: 73.1064,
+        i18n: {
+          en: {
+            haltLabel: "Seafood Lunch, Beach & Night 5", name: "Murud & Karde Beach (Night 5 Stay)", category: "Lunch, Beach & Night 5 Stay", highway: "Karde–Murud Stretch",
+            activity: "01:00 PM – 02:30 PM Konkani Lunch; 02:30 PM – 06:30 PM Murud & Karde beach relaxation & sunset; 08:00 PM Dinner & Night 5 Stay until 11:00 AM.",
+            food: "Aadhya Sagar Sea View Restaurant, Jagdish Lunch Home, or Shreyas Pure Veg (~₹200–₹400/person).",
+            suggestions: ["Murud Beach has a wide, flat hard-sand shoreline where vehicles can park right near the coconut palms.", "Optional Add-On: Visit ancient Durga Devi Temple in Murud village just 400m from the beach."],
+            foodGuide: {
+              region: "Murud – Karde Beach & Dapoli Town",
+              dishes: ["Konkani Fish Thali (Surmai/Pomfret/Prawns)", "Bharli Vangi & Kala Vatana Usal", "Solkadhi", "Ukadiche Modak"],
+              restaurants: [
+                { name: "Aadhya Sagar The Sea View Restaurant (Karde–Murud)", price: "₹250–₹420", dish: "Famous Menu: Sea-view Surmai/Pomfret Thali, Prawns Koliwada & Veg Konkani Thali." },
+                { name: "Jagdish Lunch Home (Dapoli Bazarpeth)", price: "₹200–₹350", dish: "Famous Menu: Legendary traditional Dapoli Fish Thali, Rice Bhakri & Solkadhi." },
+                { name: "Hotel Shreyas Pure Veg / Aahar Pure Veg (Dapoli)", price: "₹150–₹250", dish: "Famous Menu: Pure Vegetarian Maharashtrian & Konkani Thali, Pithla Bhakri & Modak." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "सीफ़ूड लंच, बीच व रात 5", name: "मुरुड और कर्दे बीच (पाँचवीं रात मुक्काम)", category: "लंच, बीच व रात 5 विश्राम", highway: "कर्दे–मुरुड रोड",
+            activity: "दोपहर 01:00 – 02:30 कोंकणी लंच; 02:30 – शाम 06:30 मुरुड और कर्दे बीच पर आराम व सूर्यास्त; रात 08:00 डिनर और सुबह 11:00 तक विश्राम।",
+            food: "आद्या सागर सी व्यू रेस्टोरेंट, जगदीश लंच होम या श्रेयस प्योर वेज (~₹200–₹400 प्रति व्यक्ति)।",
+            suggestions: ["मुरुड बीच का तट चौड़ा और समतल है जहाँ नारियल के पेड़ों के पास बस पार्क हो सकती है।", "समुद्र तट से 400 मीटर दूर मुरुड गाँव के प्राचीन दुर्गा देवी मंदिर के दर्शन भी करें।"],
+            foodGuide: {
+              region: "मुरुड – कर्दे बीच और दापोली शहर",
+              dishes: ["कोंकणी फिश थाली (सुरमई/पॉम्फ्रेट/प्रॉन्स)", "भरली वांगी और काला वटाणा उसळ", "सोलकढ़ी", "उकडीचे मोदक"],
+              restaurants: [
+                { name: "आद्या सागर द सी व्यू रेस्टोरेंट (कर्दे–मुरुड)", price: "₹250–₹420", dish: "मशहूर मेन्यू: समुद्र के सामने सुरमई/पॉम्फ्रेट थाली, प्रॉन्स कोलीवाड़ा और वेज कोंकणी थाली।" },
+                { name: "जगदीश लंच होम (दापोली बाज़ारपेठ)", price: "₹200–₹350", dish: "मशहूर मेन्यू: दापोली की पारंपरिक और मशहूर फिश थाली, चावल की भाकरी और सोलकढ़ी।" },
+                { name: "होटल श्रेयस प्योर वेज / आहार प्योर वेज (दापोली)", price: "₹150–₹250", dish: "मशहूर मेन्यू: शुद्ध शाकाहारी महाराष्ट्रीयन व कोंकणी थाली, पिठला भाकरी और मोदक।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "सीफूड जेवण, बीच व रात्र ५", name: "मुरुड व कर्दे बीच (पाचवा मुक्काम)", category: "जेवण, बीच व रात्र ५ मुक्काम", highway: "कर्दे–मुरुड रोड",
+            activity: "दुपारी ०१:०० – ०२:३० कोकणी जेवण; ०२:३० – संध्याकाळी ०६:३० मुरुड व कर्दे बीचवर विश्रांती व सूर्यास्त; रात्री ०८:०० जेवण व सकाळी ११:०० पर्यंत मुक्काम.",
+            food: "आद्या सागर सी व्ह्यू रेस्टोरंट, जगदीश लंच होम किंवा श्रेयस प्युअर व्हेज (~₹200–₹400 प्रति व्यक्ती).",
+            suggestions: ["मुरुड बीचचा किनारा विस्तीर्ण व सपाट असून नारळाच्या बागांजवळ बस पार्क करता येते.", "किनाऱ्यापासून ४०० मीटरवरील मुरुड गावातील प्राचीन दुर्गा देवी मंदिराचे दर्शन घ्या."],
+            foodGuide: {
+              region: "मुरुड – कर्दे बीच व दापोली शहर",
+              dishes: ["कोकणी फिश थाळी (सुरमई/पापलेट/प्रॉन्स)", "भरली वांगी व काळ्या वाटाण्याची उसळ", "सोलकढी", "उकडीचे मोदक"],
+              restaurants: [
+                { name: "आद्या सागर द सी व्ह्यू रेस्टोरंट (कर्दे–मुरुड)", price: "₹250–₹420", dish: "प्रसिद्ध मेनू: समुद्रासमोर सुरमई/पापलेट थाळी, प्रॉन्स कोळीवाडा आणि शाकाहारी कोकणी थाळी." },
+                { name: "जगदीश लंच होम (दापोली बाजारपेठ)", price: "₹200–₹350", dish: "प्रसिद्ध मेनू: दापोलीतील सुप्रसिद्ध पारंपरिक फिश थाळी, तांदळाची भाकरी आणि सोलकढी." },
+                { name: "हॉटेल श्रेयस प्युअर व्हेज / आहार प्युअर व्हेज (दापोली)", price: "₹150–₹250", dish: "प्रसिद्ध मेनू: शुद्ध शाकाहारी महाराष्ट्रीयन व कोकणी थाळी, पिठलं भाकरी आणि मोदक." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 6, arrMin: 6990, depMin: 8100, km: 810, type: "stay", color: "#a78bfa",
+        lat: 17.8485, lon: 73.0852,
+        i18n: {
+          en: {
+            haltLabel: "Temple, Lunch & Night 6", name: "Kadyawaril Shri Ganapati, Anjarle (Night 6 Stay)", category: "Darshan, Lunch & Night 6 Stay", highway: "Harnai–Anjarle Creek Bridge",
+            activity: "11:30 AM – 01:30 PM Hilltop Ganapati darshan; 01:30 PM – 03:00 PM Home-style Konkani lunch; 03:30 PM – 06:00 PM Anjarle Beach; Night 6 Stay until 06:00 AM.",
+            food: "Suruchi Bhojnalay, Petkar Bhojnalaya, or Mahalakshmi Bhojanalay in Anjarle (~₹150–₹280/person).",
+            suggestions: ["Pause on the Anjarle Creek Bridge (Jog River estuary) for photos of anchored fishing boats.", "Staying in Dapoli town on Night 6 gives you an easy 6:00 AM highway start on Dec 25."],
+            foodGuide: {
+              region: "Anjarle Village & Kadyawaril Ganpati Foothills",
+              dishes: ["Authentic Home-Cooked Konkani Veg & Fish Thali", "Steamed Ukadiche Modak with Ghee", "Phanasachi Bhaji (Jackfruit)", "Solkadhi & Kokum Kadi"],
+              restaurants: [
+                { name: "Suruchi Bhojnalay & Homestay (Anjarle)", price: "₹160–₹280", dish: "Famous Menu: Home-style Konkani Thali, fresh Ukadiche Modak, Bhakri & Solkadhi." },
+                { name: "Mahalakshmi Bhojanalay & Petkar Bhojnalaya (Anjarle)", price: "₹150–₹260", dish: "Famous Menu: Traditional Brahmin-style Konkani Veg Thali, Amti-Bhat & Modak." },
+                { name: "Varad Amarai Garden Restaurant (Near Anjarle Creek Bridge)", price: "₹180–₹300", dish: "Famous Menu: Family Veg/Non-Veg Konkani meals right near the Anjarle Khadi Bridge." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "मंदिर, लंच व रात 6", name: "कड्यावरील श्री गणपति, आंजर्ले (छठी रात मुक्काम)", category: "दर्शन, लंच व रात 6 विश्राम", highway: "हर्णे–आंजर्ले खाड़ी पुल",
+            activity: "सुबह 11:30 – दोपहर 01:30 पहाड़ी पर स्थित श्री गणपति दर्शन; 01:30 – 03:00 घर जैसा कोंकणी लंच; 03:30 – 06:00 आंजर्ले बीच; सुबह 06:00 तक विश्राम।",
+            food: "आंजर्ले में सुरुचि भोजनालय, पेटकर भोजनालय या महालक्ष्मी भोजनालय (~₹150–₹280 प्रति व्यक्ति)।",
+            suggestions: ["आंजर्ले खाड़ी पुल (जोग नदी मुहाना) पर खड़ी नावों की फोटो लेने के लिए रुकें।", "6वीं रात दापोली शहर में रुकने से 25 दिसंबर को सुबह 6:00 बजे निकलना आसान रहता है।"],
+            foodGuide: {
+              region: "आंजर्ले गाँव और कड्यावरील गणपति तलहटी",
+              dishes: ["घर की बनी असली कोंकणी वेज व फिश थाली", "घी के साथ उकडीचे मोदक", "कटहल (फणस) की सब्ज़ी", "सोलकढ़ी और कोकम कढ़ी"],
+              restaurants: [
+                { name: "सुरुचि भोजनालय एंड होमस्टे (आंजर्ले)", price: "₹160–₹280", dish: "मशहूर मेन्यू: घर जैसी कोंकणी थाली, ताजे उकडीचे मोदक, भाकरी और सोलकढ़ी।" },
+                { name: "महालक्ष्मी भोजनालय और पेटकर भोजनालय (आंजर्ले)", price: "₹150–₹260", dish: "मशहूर मेन्यू: पारंपरिक कोंकणी वेज थाली, आमटी-भात और मोदक।" },
+                { name: "वरद अमराई गार्डन रेस्टोरेंट (आंजर्ले खाड़ी पुल के पास)", price: "₹180–₹300", dish: "मशहूर मेन्यू: आंजर्ले खाड़ी पुल के पास फैमिली वेज/नॉन-वेज कोंकणी भोजन।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "मंदिर, जेवण व रात्र ६", name: "कड्यावरील श्री गणपती, आंजर्ले (सहावा मुक्काम)", category: "दर्शन, जेवण व रात्र ६ मुक्काम", highway: "हर्णे–आंजर्ले खाडी पूल",
+            activity: "सकाळी ११:३० – दुपारी ०१:३० कड्यावरील गणपती दर्शन; ०१:३० – ०३:०० घरगुती कोकणी जेवण; ०३:३० – ०६:०० आंजर्ले बीच; सकाळी ०६:०० पर्यंत मुक्काम.",
+            food: "आंजर्ले येथील सुरुची भोजनालय, पेटकर भोजनालय किंवा महालक्ष्मी भोजनालय (~₹150–₹280 प्रति व्यक्ती).",
+            suggestions: ["आंजर्ले खाडीच्या पुलावर (जोग नदी मुख) नांगरलेल्या होड्यांचे फोटो काढण्यासाठी थांबा.", "सहाव्या रात्री दापोली शहरात मुक्काम केल्यास २५ डिसेंबरला सकाळी ६:०० वाजता निघणे सोपे जाते."],
+            foodGuide: {
+              region: "आंजर्ले गाव व कड्यावरील गणपती पायथा",
+              dishes: ["अस्सल घरगुती कोकणी शाकाहारी व मत्स्य थाळी", "साजूक तुपासोबत उकडीचे मोदक", "फणसाची भाजी", "सोलकढी व कोकम कढी"],
+              restaurants: [
+                { name: "सुरुची भोजनालय अँड होमस्टे (आंजर्ले)", price: "₹160–₹280", dish: "प्रसिद्ध मेनू: घरगुती कोकणी थाळी, ताजे उकडीचे मोदक, भाकरी आणि सोलकढी." },
+                { name: "महालक्ष्मी भोजनालय व पेटकर भोजनालय (आंजर्ले)", price: "₹150–₹260", dish: "प्रसिद्ध मेनू: पारंपरिक कोकणी शाकाहारी थाळी, आमटी-भात आणि मोदक." },
+                { name: "वरद अमराई गार्डन रेस्टोरंट (आंजर्ले खाडी पुलाजवळ)", price: "₹180–₹300", dish: "प्रसिद्ध मेनू: आंजर्ले खाडी पुलाजवळ फॅमिली शाकाहारी/मांसाहारी कोकणी जेवण." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 7, arrMin: 8100, depMin: 8100, km: 835, type: "hill", color: "#38bdf8",
+        lat: 17.7582, lon: 73.1879,
+        i18n: {
+          en: {
+            haltLabel: "Morning Return Start", name: "Dapoli Morning Departure (6:00 AM)", category: "Return Leg Start • 06:00 AM", highway: "Mandangad–Mahad–Tamhini",
+            activity: "06:00 AM morning departure after full night rest. Scenic daylight drive via Mandangad, Mahad, and Tamhini Ghat.",
+            food: "Early tea/poha in Dapoli; buy cashews, ambapoli, and kokum sharbat the previous evening in Dapoli market.",
+            suggestions: ["Crossing Tamhini Ghat between 9:00 AM and 11:30 AM avoids both night fog and afternoon weekend rush.", "Pass Gandharpale Buddhist Caves right beside NH-66 outside Mahad town."],
+            foodGuide: {
+              region: "Dapoli – Mandangad – Mahad – Tamhini Ghat",
+              dishes: ["Konkani Cashews & Ambapoli (Mango Leather)", "Phanaspoli (Jackfruit)", "Mahad Vada Pav & Misal", "Tamhini Ghat Kanda Bhaji & Chai"],
+              restaurants: [
+                { name: "Hotel Visava / Hotel New Swagat (Mahad NH-66)", price: "₹90–₹180", dish: "Famous Menu: Morning Misal Pav, Batata Vada, Idli-Sambar & Chai before entering Tamhini Ghat." },
+                { name: "Tamhini Waterfall Viewpoint Stalls", price: "₹50–₹120", dish: "Famous Menu: Hot Kanda Bhaji, Maggi & Ginger Tea overlooking Mulshi backwaters." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "वापसी प्रस्थान (6:00 AM)", name: "दापोली सुबह प्रस्थान (6:00 AM)", category: "वापसी यात्रा शुरू • सुबह 06:00", highway: "मंडणगढ़–महाड़–ताम्हिणी घाट",
+            activity: "सुबह 06:00 बजे पूरी नींद के बाद वापसी प्रस्थान। मंडणगढ़, महाड़ और ताम्हिणी घाट के खूबसूरत रास्तों से दिन में सफर।",
+            food: "दापोली में सुबह की चाय/पोहा; एक शाम पहले दापोली बाज़ार से काजू, अंबापोली और कोकम शरबत खरीद लें।",
+            suggestions: ["सुबह 9:00 से 11:30 के बीच ताम्हिणी घाट पार करने से कोहरे और भीड़ से बचाव होता है।", "महाड़ के बाहर NH-66 के किनारे गांधारपाले बौद्ध गुफाएं दिखती हैं।"],
+            foodGuide: {
+              region: "दापोली – मंडणगढ़ – महाड़ – ताम्हिणी घाट",
+              dishes: ["कोंकणी काजू और अंबापोली", "फणसपोली", "महाड़ वड़ा पाव और मिसल", "ताम्हिणी घाट कांदा भजी और चाय"],
+              restaurants: [
+                { name: "होटल विसावा / होटल न्यू स्वागत (महाड़ NH-66)", price: "₹90–₹180", dish: "मशहूर मेन्यू: ताम्हिणी घाट चढ़ने से पहले सुबह की मिसल पाव, बटाटा वड़ा, इडली-सांभर और चाय।" },
+                { name: "ताम्हिणी वॉटरफॉल व्यूपॉइंट स्टॉल्स", price: "₹50–₹120", dish: "मशहूर मेन्यू: मुळशी बैकवॉटर के सामने गरमागरम कांदा भजी, मैगी और अदरक वाली चाय।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "परतीचा प्रवास (6:00 AM)", name: "दापोली सकाळचे प्रस्थान (6:00 AM)", category: "परतीचा प्रवास सुरू • सकाळी ०६:००", highway: "मंडणगड–महाड–ताम्हिणी घाट",
+            activity: "सकाळी ०६:०० वाजता पूर्ण झोपेनंतर परतीच्या प्रवासाला सुरुवात. मंडणगड, महाड आणि ताम्हिणी घाट मार्गे दिवसाचा निसर्गरम्य प्रवास.",
+            food: "दापोलीत सकाळचा चहा/पोहे; आदल्या संध्याकाळी दापोली बाजारातून काजू, आंबापोळी, फणसपोळी आणि कोकम सरबत खरेदी करा.",
+            suggestions: ["सकाळी ९:०० ते ११:३० दरम्यान ताम्हिणी घाट ओलांडल्याने धुके आणि गर्दी टाळता येते.", "महाड शहराबाहेर NH-66 लगत गांधारपाले बौद्ध लेणी दिसतात."],
+            foodGuide: {
+              region: "दापोली – मंडणगड – महाड – ताम्हिणी घाट",
+              dishes: ["कोकणी काजू व आंबापोळी", "फणसपोळी", "महाड वडा पाव व मिसळ", "ताम्हिणी घाटातील कांदा भजी व चहा"],
+              restaurants: [
+                { name: "हॉटेल विसावा / हॉटेल न्यू स्वागत (महाड NH-66)", price: "₹90–₹180", dish: "प्रसिद्ध मेनू: ताम्हिणी घाटापूर्वी सकाळची मिसळ पाव, बटाटा वडा, इडली-सांबार आणि चहा." },
+                { name: "ताम्हिणी धबधबा व्ह्यूपॉइंट स्टॉल्स", price: "₹50–₹120", dish: "प्रसिद्ध मेनू: मुळशी बॅकवॉटरसमोर गरमागरम कांदा भजी, मॅगी आणि आल्याचा चहा." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 7, arrMin: 8490, depMin: 8565, km: 995, type: "food", color: "#f59e0b",
+        lat: 18.5089, lon: 73.5162,
+        i18n: {
+          en: {
+            haltLabel: "Lunch Halt (1h 15m)", name: "Mulshi / Pune Outer Bypass", category: "Lunch Stop • 1 Hr 15 Mins", highway: "Tamhini–Paud Rd",
+            activity: "12:30 PM – 01:45 PM (1 hr 15 mins lunch): Relaxed lunch break after exiting Tamhini Ghat before taking Pune bypass toward Ahilyanagar.",
+            food: "Quick Bite or Orchard Cafe directly on the Mulshi–Paud road (~₹180–₹300/person).",
+            suggestions: ["Use the Pune outer bypass via Chandni Chowk – Wagholi to avoid inner-city Pune traffic.", "Continue on NH-753F via Shirur and Ahilyanagar before sunset."],
+            foodGuide: {
+              region: "Mulshi – Paud – Chandni Chowk Bypass",
+              dishes: ["Puneri Misal & Pithla Bhakri", "North Indian & Punjabi Thali", "Sweet Corn & Pakoda", "Mattha / Solkadhi"],
+              restaurants: [
+                { name: "Orchard Cafe / Quick Bite (Mulshi–Paud Rd)", price: "₹180–₹300", dish: "Famous Menu: Veg/Non-Veg Thalis, Paneer Tikka, Dal Khichdi & Fresh Juices." },
+                { name: "Highway Family Dhabas (Paud–Pirangut Stretch)", price: "₹160–₹280", dish: "Famous Menu: Zunka Bhakri, Chicken Handi & Tandoori Roti." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "लंच हॉल्ट (1 घं 15 मि)", name: "मुळशी / पुणे आउटर बाईपास", category: "दोपहर का भोजन • 1 घंटा 15 मिनट", highway: "ताम्हिणी–पौड रोड",
+            activity: "दोपहर 12:30 – 01:45 (1 घंटा 15 मिनट लंच): ताम्हिणी घाट से निकलने के बाद पुणे बाईपास पकड़ने से पहले आराम से लंच ब्रेक।",
+            food: "मुळशी–पौड रोड पर सीधे क्विक बाइट या ऑर्चर्ड कैफे (~₹180–₹300 प्रति व्यक्ति)।",
+            suggestions: ["पुणे शहर के ट्रैफिक से बचने के लिए चांदनी चौक – वाघोली आउटर बाईपास का उपयोग करें।", "सूर्यास्त से पहले शिरूर और अहिल्यानगर की ओर NH-753F पर आगे बढ़ें।"],
+            foodGuide: {
+              region: "मुळशी – पौड – चांदनी चौक बाईपास",
+              dishes: ["पुणेरी मिसल और पिठला भाकरी", "नॉर्थ इंडियन और पंजाबी थाली", "स्वीट कॉर्न और पकौड़े", "मट्ठा / सोलकढ़ी"],
+              restaurants: [
+                { name: "ऑर्चर्ड कैफे / क्विक बाइट (मुळशी–पौड रोड)", price: "₹180–₹300", dish: "मशहूर मेन्यू: वेज/नॉन-वेज थाली, पनीर टिक्का, दाल खिचड़ी और फ्रेश जूस।" },
+                { name: "हाईवे फैमिली ढाबे (पौड–पिरंगुट मार्ग)", price: "₹160–₹280", dish: "मशहूर मेन्यू: झुनका भाकरी, चिकन हांडी और तंदूरी रोटी।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "दुपारचे जेवण (१ तास १५ मि)", name: "मुळशी / पुणे आउटर बायपास", category: "दुपारचे जेवण • १ तास १५ मिनिटे", highway: "ताम्हिणी–पौड रोड",
+            activity: "दुपारी १२:३० – ०१:४५ (१ तास १५ मिनिटे जेवण): ताम्हिणी घाट ओलांडल्यानंतर पुणे बायपास पकडण्यापूर्वी निवांत जेवण.",
+            food: "मुळशी–पौड रोडवर थेट क्विक बाईट किंवा ऑर्चर्ड कॅफे (~₹180–₹300 प्रति व्यक्ती).",
+            suggestions: ["पुणे शहरातील वाहतूक कोंडी टाळण्यासाठी चांदणी चौक – वाघोली आउटर बायपासचा वापर करा.", "सूर्यास्तापूर्वी शिरूर व अहिल्यानगरच्या दिशेने NH-753F वर पुढे निघा."],
+            foodGuide: {
+              region: "मुळशी – पौड – चांदणी चौक बायपास",
+              dishes: ["पुणेरी मिसळ व पिठलं भाकरी", "नॉर्थ इंडियन व पंजाबी थाळी", "स्वीट कॉर्न व भजी", "मठ्ठा / सोलकढी"],
+              restaurants: [
+                { name: "ऑर्चर्ड कॅफे / क्विक बाईट (मुळशी–पौड रोड)", price: "₹180–₹300", dish: "प्रसिद्ध मेनू: शाकाहारी/मांसाहारी थाळी, पनीर टिक्का, दाल खिचडी आणि ताजे ज्यूस." },
+                { name: "हायवे फॅमिली ढाबे (पौड–पिरंगुट रस्ता)", price: "₹160–₹280", dish: "प्रसिद्ध मेनू: झुणका भाकरी, चिकन हंडी आणि तंदूरी रोटी." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 7, arrMin: 9030, depMin: 9570, km: 1170, type: "stay", color: "#a78bfa",
+        lat: 19.8902, lon: 75.3621,
+        i18n: {
+          en: {
+            haltLabel: "Dinner & Night 7 Sleep", name: "Chhatrapati Sambhajinagar Bypass (Night 7 Stay)", category: "Dinner & Night 7 Stay", highway: "NH-753F",
+            activity: "09:30 PM – 10:30 PM Group Dinner; 10:30 PM – 06:30 AM Night 7 budget hotel stay (zero driving between 12:00 AM and 5:00 AM).",
+            food: "Highway family dhaba dinner + budget hotel along Chhatrapati Sambhajinagar bypass (~₹900–₹1,400/room).",
+            suggestions: ["Zero driving between midnight and 5:00 AM means everyone arrives in Varangaon fresh and rested on Dec 26 morning!", "Only 180 km (~4.5 hours) remains for the final morning."],
+            foodGuide: {
+              region: "Chhatrapati Sambhajinagar Highway Dinner",
+              dishes: ["Shev Bhaji & Dal Tadka", "Hyderabadi / Aurangabadi Biryani", "Paneer Butter Masala & Naan", "Gulab Jamun"],
+              restaurants: [
+                { name: "Hotel Vithal Kamats / Highway Family Dhabas (Waluj–Cidco Bypass)", price: "₹180–₹300", dish: "Famous Menu: Full North Indian & Maharashtrian Dinner Thalis, Veg Biryani & Tandoori Rotis." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "डिनर व रात 7 विश्राम", name: "छत्रपति संभाजीनगर बाईपास (सातवीं रात मुक्काम)", category: "डिनर व रात 7 विश्राम", highway: "NH-753F",
+            activity: "रात 09:30 – 10:30 ग्रुप डिनर; 10:30 से सुबह 06:30 तक सातवीं रात का बजट होटल विश्राम (रात 12:00 से सुबह 5:00 तक ड्राइविंग बंद)।",
+            food: "हाईवे फैमिली ढाबा डिनर + छत्रपति संभाजीनगर बाईपास पर बजट होटल (~₹900–₹1,400/रूम)।",
+            suggestions: ["रात 12 से सुबह 5 बजे तक ड्राइविंग न करने से सभी यात्री 26 दिसंबर की सुबह तरोताजा होकर वरणगांव पहुँचेंगे।", "अंतिम सुबह के लिए केवल 180 किमी (~4.5 घंटे) का सफर बाकी रहेगा।"],
+            foodGuide: {
+              region: "छत्रपति संभाजीनगर हाईवे डिनर",
+              dishes: ["शेव भाजी और दाल तड़का", "औरंगाबादी बिरयानी", "पनीर बटर मसाला और नान", "गुलाब जामुन"],
+              restaurants: [
+                { name: "होटल विट्ठल कामत / हाईवे फैमिली ढाबे (वालुज–सिडको बाईपास)", price: "₹180–₹300", dish: "मशहूर मेन्यू: फुल नॉर्थ इंडियन व महाराष्ट्रीयन डिनर थाली, वेज बिरयानी और तंदूरी रोटी।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "जेवण व रात्र ७ मुक्काम", name: "छत्रपती संभाजीनगर बायपास (सातवा मुक्काम)", category: "जेवण व रात्र ७ मुक्काम", highway: "NH-753F",
+            activity: "रात्री ०९:३० – १०:३० ग्रुप डिनर; १०:३० ते सकाळी ०६:३० सातव्या रात्रीचा बजेट हॉटेल मुक्काम (रात्री १२:०० ते पहाटे ५:०० प्रवास बंद).",
+            food: "हायवे फॅमिली ढाबा जेवण + छत्रपती संभाजीनगर बायपासवर बजेट हॉटेल (~₹900–₹1,400/रूम).",
+            suggestions: ["रात्री १२ ते पहाटे ५ प्रवास न केल्यामुळे सर्वजण २६ डिसेंबरला सकाळी ताजेतवाने होऊन वरणगावला पोहोचतील.", "शेवटच्या सकाळी फक्त १८० किमी (~४.५ तास) प्रवास शिल्लक राहील."],
+            foodGuide: {
+              region: "छत्रपती संभाजीनगर हायवे रात्रीचे जेवण",
+              dishes: ["शेव भाजी व दाल तडका", "औरंगाबादी बिर्याणी", "पनीर बटर मसाला व नान", "गुलाबजाम"],
+              restaurants: [
+                { name: "हॉटेल विठ्ठल कामत / हायवे फॅमिली ढाबे (वाळूज–सिडको बायपास)", price: "₹180–₹300", dish: "प्रसिद्ध मेनू: फुल नॉर्थ इंडियन व महाराष्ट्रीयन डिनर थाळी, व्हेज बिर्याणी आणि तंदूरी रोटी." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 8, arrMin: 9570, depMin: 9600, km: 1170, type: "hill", color: "#38bdf8",
+        lat: 19.8902, lon: 75.3621,
+        i18n: {
+          en: {
+            haltLabel: "Breakfast & Final Start", name: "Chhatrapati Sambhajinagar Morning Start (6:30 AM)", category: "Breakfast & Start • 06:30 AM", highway: "NH-753F → Ajanta Ghat",
+            activity: "06:30 AM – 07:00 AM quick breakfast, then final morning drive via Sillod, Ajanta Ghat, Pahur, and Jalgaon.",
+            food: "Morning poha, upma, and tea at your highway hotel before starting the 180 km drive home.",
+            suggestions: ["Daylight crossing of Ajanta Ghat and Jalgaon highway is smooth and scenic.", "Optional tea/snack break at Pahur or Jalgaon around 10:00 AM."],
+            foodGuide: {
+              region: "Sillod – Ajanta Ghat – Pahur – Jalgaon Return Stretch",
+              dishes: ["Khandeshi Poha & Batata Vada", "Jalebi-Fafda / Samosa", "Jalgaon Banana Chips & Shev", "Hot Ginger Chai"],
+              restaurants: [
+                { name: "Sillod & Pahur Highway Nashta Centers", price: "₹50–₹110", dish: "Famous Menu: Hot Kanda Poha, Samosa, Jalebi & Masala Chai on NH-753F." }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "नाश्ता व अंतिम प्रस्थान", name: "छत्रपति संभाजीनगर सुबह प्रस्थान (6:30 AM)", category: "नाश्ता व प्रस्थान • सुबह 06:30", highway: "NH-753F → अजंता घाट",
+            activity: "सुबह 06:30 – 07:00 हल्का नाश्ता, फिर सिल्लोड, अजंता घाट, पहूर और जलगांव होते हुए अंतिम सुबह का सफर।",
+            food: "घर के लिए 180 किमी की यात्रा शुरू करने से पहले होटल में पोहा, उपमा और चाय।",
+            suggestions: ["दिन के उजाले में अजंता घाट और जलगांव हाईवे का सफर सुगम और सुंदर रहता है।", "सुबह 10:00 बजे पहूर या जलगांव में चाय के लिए रुक सकते हैं।"],
+            foodGuide: {
+              region: "सिल्लोड – अजंता घाट – पहूर – जलगांव वापसी मार्ग",
+              dishes: ["खानदेशी पोहा और बटाटा वड़ा", "जलेबी-फाफड़ा / समोसा", "जलगांव बनाना चिप्स और सेव", "अदरक वाली चाय"],
+              restaurants: [
+                { name: "सिल्लोड और पहूर हाईवे नाश्ता सेंटर्स", price: "₹50–₹110", dish: "मशहूर मेन्यू: NH-753F पर गरमागरम कांदा पोहा, समोसा, जलेबी और मसाला चाय।" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "नाश्ता व शेवटचा टप्पा", name: "छत्रपती संभाजीनगर सकाळचे प्रस्थान (6:30 AM)", category: "नाश्ता व प्रस्थान • सकाळी ०६:३०", highway: "NH-753F → अजिंठा घाट",
+            activity: "सकाळी ०६:३० – ०७:०० हलका नाश्ता, त्यानंतर सिल्लोड, अजिंठा घाट, पहूर आणि जळगाव मार्गे परतीचा शेवटचा टप्पा.",
+            food: "घराकडे १८० किमी प्रवास सुरू करण्यापूर्वी हॉटेलवर पोहे, उपमा व चहा.",
+            suggestions: ["दिवसाच्या उजेडात अजिंठा घाट व जळगाव महामार्गाचा प्रवास सुखकर होतो.", "सकाळी १०:०० वाजता पहूर किंवा जळगाव येथे चहासाठी थांबता येईल."],
+            foodGuide: {
+              region: "सिल्लोड – अजिंठा घाट – पहूर – जळगाव परतीचा मार्ग",
+              dishes: ["खानदेशी पोहे व बटाटा वडा", "जिलेबी-फाफडा / सामोसा", "जळगाव केळी वेफर्स व शेव", "आल्याचा गरम चहा"],
+              restaurants: [
+                { name: "सिल्लोड व पहूर हायवे नाश्ता सेंटर्स", price: "₹50–₹110", dish: "प्रसिद्ध मेनू: NH-753F वर गरमागरम कांदा पोहे, सामोसा, जिलेबी आणि मसाला चहा." }
+              ]
+            }
+          }
+        }
+      },
+      {
+        day: 8, arrMin: 9870, depMin: 9870, km: 1350, type: "hill", color: "#10b981",
+        lat: 21.0152, lon: 75.8998,
+        i18n: {
+          en: {
+            haltLabel: "Home Reached!", name: "Varangaon Home Arrival (11:30 AM)", category: "Trip Complete • 11:30 AM", highway: "NH-53",
+            activity: "11:30 AM reach home in Varangaon—9.5 to 10.5 hours ahead of your 9–10 PM deadline, with full explore, lunch, and dinner halts included!",
+            food: "Reach home comfortably in time for afternoon lunch with family.",
+            suggestions: ["Even with an extra lunch halt in Sillod or Jalgaon, you will be home by 1:30 PM.", "Share your trip photos and Google Maps timeline with everyone in the 17-seater group!"],
+            foodGuide: {
+              region: "Home Sweet Home • Varangaon (Khandesh)",
+              dishes: ["Homemade Khandeshi Varan Batti & Ghee", "Shev Bhaji", "Bharit-Bhakri", "Family Celebration Lunch"],
+              restaurants: [
+                { name: "Home Kitchen, Varangaon", price: "Priceless", dish: "Famous Menu: Relaxed home-cooked Khandeshi lunch with family after an unforgettable 1,350 km Sahyadri & Konkan tour!" }
+              ]
+            }
+          },
+          hi: {
+            haltLabel: "घर पहुँच गए!", name: "वरणगांव घर आगमन (11:30 AM)", category: "यात्रा पूर्ण • सुबह 11:30", highway: "NH-53",
+            activity: "सुबह 11:30 बजे वरणगांव घर आगमन—आपकी रात 9–10 बजे की समयसीमा से 9.5 से 10.5 घंटे पहले!",
+            food: "दोपहर के भोजन के समय आराम से परिवार के साथ घर पहुँचें।",
+            suggestions: ["सिल्लोड या जलगांव में अतिरिक्त लंच ब्रेक लेने पर भी आप दोपहर 1:30 बजे तक घर पहुँच जाएंगे।", "17-सीटर ग्रुप के सभी सदस्यों के साथ यात्रा की तस्वीरें साझा करें!"],
+            foodGuide: {
+              region: "अपना घर • वरणगांव (खानदेश)",
+              dishes: ["घर की बनी खानदेशी वरण बट्टी और घी", "शेव भाजी", "भरित-भाकरी", "परिवार के साथ दोपहर का भोजन"],
+              restaurants: [
+                { name: "घर की रसोई, वरणगांव", price: "अनमोल", dish: "मशहूर मेन्यू: 1,350 किमी की यादगार सह्याद्री और कोंकण यात्रा के बाद परिवार के साथ घर का स्वादिष्ट खानदेशी भोजन!" }
+              ]
+            }
+          },
+          mr: {
+            haltLabel: "घरी पोहोचलो!", name: "वरणगाव घरी आगमन (11:30 AM)", category: "सहल पूर्ण • सकाळी ११:३०", highway: "NH-53",
+            activity: "सकाळी ११:३० वाजता वरणगाव येथे घरी सुखरूप आगमन—तुमच्या रात्री ९–१० च्या वेळेपेक्षा तब्बल ९.५ ते १०.५ तास आधी!",
+            food: "दुपारच्या जेवणाच्या वेळी आरामात कुटुंबासोबत घरी पोहोचाल.",
+            suggestions: ["सिल्लोड किंवा जळगाव येथे जेवणासाठी थांबलात तरी दुपारी १:३० पर्यंत घरी पोहोचाल.", "१७-सीटर ग्रुपमधील सर्वांसोबत सहलीचे फोटो शेअर करा!"],
+            foodGuide: {
+              region: "आपले घर • वरणगाव (खानदेश)",
+              dishes: ["घरगुती खानदेशी वरण बट्टी व तूप", "शेव भाजी", "भरीत-भाकरी", "कुटुंबासोबत दुपारचे जेवण"],
+              restaurants: [
+                { name: "घरचे जेवण, वरणगाव", price: "अनमोल", dish: "प्रसिद्ध मेनू: १,३५० किमीच्या अविस्मरणीय सह्याद्री व कोकण सहलीनंतर कुटुंबासोबत घरच्या चविष्ट खानदेशी जेवणाचा आस्वाद!" }
+              ]
+            }
+          }
+        }
+      }
+    ];
+
+    function getStopText(stop) {
+      return stop.i18n[currentLang] || stop.i18n.en;
+    }
+
+    // Initialize Leaflet Map
+    const map = L.map("map", {
+      zoomControl: true,
+      attributionControl: true
+    }).setView([21.0152, 75.8998], 10);
+
+    const googleRoadmap = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+      maxZoom: 20,
+      attribution: "&copy;2026 Google"
+    });
+
+    const googleHybrid = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+      maxZoom: 20,
+      attribution: "&copy;2026 Google"
+    });
+
+    const googleTerrain = L.tileLayer("https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}", {
+      maxZoom: 20,
+      attribution: "&copy;2026 Google"
+    });
+
+    let activeGoogleLayer = googleRoadmap;
+    let activeStyleKey = "roadmap";
+    activeGoogleLayer.addTo(map);
+
+    function setGoogleMapStyle(styleKey) {
+      activeStyleKey = styleKey;
+      map.removeLayer(activeGoogleLayer);
+      if (styleKey === "hybrid") {
+        activeGoogleLayer = googleHybrid;
+        document.body.classList.add("hybrid-mode");
+      } else if (styleKey === "terrain") {
+        activeGoogleLayer = googleTerrain;
+        document.body.classList.remove("hybrid-mode");
+      } else {
+        activeGoogleLayer = googleRoadmap;
+        document.body.classList.remove("hybrid-mode");
+      }
+      activeGoogleLayer.addTo(map);
+
+      ["roadmap", "hybrid", "terrain"].forEach(k => {
+        document.getElementById(`style-${k}`).classList.toggle("active", k === styleKey);
+      });
+    }
+
+    const legRoadPaths = [];
+    for (let i = 0; i < stops.length - 1; i++) {
+      legRoadPaths.push([
+        [stops[i].lat, stops[i].lon],
+        [stops[i + 1].lat, stops[i + 1].lon]
+      ]);
+    }
+
+    const plannedLine = L.polyline(stops.map(s => [s.lat, s.lon]), {
+      color: "#475569",
+      weight: 4,
+      opacity: 0.65,
+      dashArray: "7, 7"
+    }).addTo(map);
+
+    const traveledLine = L.polyline([[stops[0].lat, stops[0].lon]], {
+      color: "#0284c7",
+      weight: 5,
+      opacity: 0.95
+    }).addTo(map);
+
+    function rebuildFullPlannedPolyline() {
+      const merged = [];
+      legRoadPaths.forEach((pts, idx) => {
+        if (idx === 0) merged.push(...pts);
+        else merged.push(...pts.slice(1));
+      });
+      plannedLine.setLatLngs(merged);
+    }
+
+    async function loadRealHighwayPaths() {
+      const chunks = [
+        { startIdx: 0, endIdx: 8 },
+        { startIdx: 8, endIdx: 15 },
+        { startIdx: 15, endIdx: stops.length - 1 }
+      ];
+
+      for (const chunk of chunks) {
+        const subStops = stops.slice(chunk.startIdx, chunk.endIdx + 1);
+        const coordStr = subStops.map(s => `${s.lon},${s.lat}`).join(";");
+        const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=false`;
+
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("OSRM HTTP error");
+          const data = await resp.json();
+          if (data.routes && data.routes[0] && data.routes[0].legs) {
+            const fullGeoCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+            let searchStart = 0;
+            for (let k = 0; k < subStops.length - 1; k++) {
+              const globalLegIdx = chunk.startIdx + k;
+              const targetLat = subStops[k + 1].lat;
+              const targetLon = subStops[k + 1].lon;
+
+              let bestIdx = searchStart;
+              let bestDist = Infinity;
+              for (let p = searchStart; p < fullGeoCoords.length; p++) {
+                const dLat = fullGeoCoords[p][0] - targetLat;
+                const dLon = fullGeoCoords[p][1] - targetLon;
+                const d2 = dLat * dLat + dLon * dLon;
+                if (d2 < bestDist) {
+                  bestDist = d2;
+                  bestIdx = p;
+                }
+              }
+              if (bestIdx > searchStart) {
+                legRoadPaths[globalLegIdx] = fullGeoCoords.slice(searchStart, bestIdx + 1);
+                searchStart = bestIdx;
+              }
+            }
+          }
+        } catch (err) {}
+      }
+
+      rebuildFullPlannedPolyline();
+      setSimulationMinute(currentMinute);
+    }
+
+    // Waypoint Markers
+    const stopMarkers = stops.map((stop) => {
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="spot-dot" style="background:${stop.color};"></div>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6]
+      });
+
+      const st = getStopText(stop);
+      const marker = L.marker([stop.lat, stop.lon], { icon })
+        .addTo(map)
+        .bindTooltip(`<strong>Day ${stop.day}:</strong> ${st.name}`, { direction: "top" });
+
+      marker.on("click", () => {
+        pauseSimulation();
+        popupDismissedForKey = "";
+        setSimulationMinute(stop.arrMin);
+        map.setView([stop.lat, stop.lon], 12);
+      });
+
+      return marker;
+    });
+
+    function buildBusDivIcon(badgeLabel, modeClass) {
+      return L.divIcon({
+        className: "",
+        html: `
+          <div class="bus-container">
+            <div class="bus-time-badge ${modeClass}">${badgeLabel}</div>
+            <div class="bus-marker-wrap ${modeClass}">🚐</div>
+          </div>
+        `,
+        iconSize: [175, 66],
+        iconAnchor: [87.5, 46]
+      });
+    }
+
+    const busMarker = L.marker([stops[0].lat, stops[0].lon], {
+      icon: buildBusDivIcon("03:00 PM • Start", ""),
+      zIndexOffset: 1000
+    }).addTo(map);
+
+    function fitFullRoute() {
+      pauseSimulation();
+      autoFollow = false;
+      const isMobile = window.innerWidth <= 768;
+      map.fitBounds(plannedLine.getBounds(), {
+        paddingTopLeft: [24, 48],
+        paddingBottomRight: isMobile ? [24, 130] : [440, 30]
+      });
+    }
+
+    // Full Drawer Open / Close (Pauses on open, resumes from exact position on Back to Map)
+    function openFullDrawer(tabName) {
+      pauseSimulation();
+      const sb = document.getElementById("sidebar");
+      sb.classList.remove("mobile-closed");
+      if (tabName) switchTab(tabName);
+    }
+
+    function closeFullDrawer() {
+      const sb = document.getElementById("sidebar");
+      sb.classList.add("mobile-closed");
+      resumeSimulationFromCurrent();
+    }
+
+    function resumeSimulationFromCurrent() {
+      const ui = UI_STRINGS[currentLang];
+      if (currentMinute >= MAX_MINUTE) currentMinute = 0;
+      isPlaying = true;
+      autoFollow = true;
+      lastTimestamp = null;
+      const pos = busMarker.getLatLng();
+      map.setView(pos, Math.max(map.getZoom(), 11), { animate: true });
+      document.getElementById("btn-play").textContent = ui.pauseBtn;
+      document.body.classList.add("is-playing");
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(stepAnimation);
+    }
+
+    let popupDismissedForKey = "";
+    function dismissPopup() {
+      popupDismissedForKey = lastPopupStateKey;
+      document.getElementById("smart-popup").classList.add("hidden-popup");
+    }
+
+    function buildDayPills() {
+      const dayPillsContainer = document.getElementById("day-pills-container");
+      dayPillsContainer.innerHTML = "";
+      const ui = UI_STRINGS[currentLang];
+      for (let d = 1; d <= 8; d++) {
+        const firstStopOfDay = stops.find(s => s.day === d);
+        const btn = document.createElement("button");
+        btn.className = "day-pill";
+        btn.id = `day-pill-${d}`;
+        btn.textContent = `${ui.dayWord} ${d} (${ui.dayDates[d - 1]})`;
+        btn.onclick = () => {
+          pauseSimulation();
+          popupDismissedForKey = "";
+          setSimulationMinute(firstStopOfDay.arrMin);
+          map.setView([firstStopOfDay.lat, firstStopOfDay.lon], 11);
+        };
+        dayPillsContainer.appendChild(btn);
+      }
+    }
+
+    let activeFilterType = "all";
+    function buildFilterChips() {
+      const container = document.getElementById("filter-chips");
+      const ui = UI_STRINGS[currentLang];
+      container.innerHTML = "";
+      ["all", "stay", "temple", "hill", "beach"].forEach(typeKey => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (activeFilterType === typeKey ? " active" : "");
+        btn.textContent = ui.filters[typeKey];
+        btn.onclick = () => {
+          activeFilterType = typeKey;
+          buildFilterChips();
+          renderStopsList(typeKey);
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    const stopsListContainer = document.getElementById("stops-list-container");
+    function renderStopsList(filterType = "all") {
+      stopsListContainer.innerHTML = "";
+      const ui = UI_STRINGS[currentLang];
+      stops.forEach((stop, idx) => {
+        if (filterType !== "all" && stop.type !== filterType) return;
+        const st = getStopText(stop);
+        const div = document.createElement("div");
+        div.className = "stop-list-item";
+        div.id = `stop-item-${idx}`;
+        const timeRange = stop.depMin > stop.arrMin
+          ? `${formatClock(stop.arrMin)} – ${formatClock(stop.depMin)}`
+          : formatClock(stop.arrMin);
+        div.innerHTML = `
+          <div class="stop-list-top">
+            <span>${ui.dayWord} ${stop.day} • ${timeRange}</span>
+            <span>${stop.km} km</span>
+          </div>
+          <div class="stop-list-name">${st.name}</div>
+        `;
+        div.onclick = () => {
+          popupDismissedForKey = "";
+          setSimulationMinute(stop.arrMin);
+          const sb = document.getElementById("sidebar");
+          sb.classList.add("mobile-closed");
+          isPlaying = true;
+          autoFollow = true;
+          lastTimestamp = null;
+          map.setView([stop.lat, stop.lon], 12, { animate: true });
+          document.getElementById("btn-play").textContent = UI_STRINGS[currentLang].pauseBtn;
+          document.body.classList.add("is-playing");
+          if (animFrameId) cancelAnimationFrame(animFrameId);
+          animFrameId = requestAnimationFrame(stepAnimation);
+        };
+        stopsListContainer.appendChild(div);
+      });
+    }
+
+    function formatClock(minutesFromStart) {
+      const d = new Date(TRIP_START_EPOCH + minutesFromStart * 60000);
+      return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase();
+    }
+
+    function formatDateShort(minutesFromStart) {
+      const locale = currentLang === "hi" ? "hi-IN" : (currentLang === "mr" ? "mr-IN" : "en-IN");
+      const d = new Date(TRIP_START_EPOCH + minutesFromStart * 60000);
+      return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
+    }
+
+    function getSkyPhase(minutesFromStart) {
+      const ui = UI_STRINGS[currentLang];
+      const d = new Date(TRIP_START_EPOCH + minutesFromStart * 60000);
+      const hr = d.getHours() + d.getMinutes() / 60;
+      if (hr >= 5 && hr < 12) {
+        return { key: "morning", label: ui.skyMorning, icon: "🌅", cls: "sky-morning", isNight: false };
+      } else if (hr >= 12 && hr < 17) {
+        return { key: "afternoon", label: ui.skyAfternoon, icon: "☀️", cls: "sky-afternoon", isNight: false };
+      } else if (hr >= 17 && hr < 19.25) {
+        return { key: "sunset", label: ui.skySunset, icon: "🌇", cls: "sky-sunset", isNight: false };
+      } else {
+        return { key: "night", label: ui.skyNight, icon: "🏨", cls: "sky-night", isNight: true };
+      }
+    }
+
+    function interpolateAlongRoad(legIdx, driveRatio) {
+      const pts = legRoadPaths[legIdx];
+      if (!pts || pts.length < 2) {
+        const s1 = stops[legIdx];
+        const s2 = stops[Math.min(stops.length - 1, legIdx + 1)];
+        return {
+          lat: s1.lat + (s2.lat - s1.lat) * driveRatio,
+          lon: s1.lon + (s2.lon - s1.lon) * driveRatio,
+          partialPts: [[s1.lat, s1.lon]]
+        };
+      }
+
+      if (driveRatio <= 0) return { lat: pts[0][0], lon: pts[0][1], partialPts: [pts[0]] };
+      if (driveRatio >= 1) {
+        const last = pts[pts.length - 1];
+        return { lat: last[0], lon: last[1], partialPts: pts.slice() };
+      }
+
+      const cumDist = [0];
+      let totalDist = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const dLat = pts[i][0] - pts[i - 1][0];
+        const dLon = pts[i][1] - pts[i - 1][1];
+        totalDist += Math.hypot(dLat, dLon);
+        cumDist.push(totalDist);
+      }
+
+      if (totalDist === 0) return { lat: pts[0][0], lon: pts[0][1], partialPts: [pts[0]] };
+
+      const targetDist = driveRatio * totalDist;
+      let segIdx = 0;
+      while (segIdx < cumDist.length - 2 && cumDist[segIdx + 1] < targetDist) {
+        segIdx++;
+      }
+
+      const segStartDist = cumDist[segIdx];
+      const segLen = cumDist[segIdx + 1] - segStartDist;
+      const localT = segLen > 0 ? (targetDist - segStartDist) / segLen : 0;
+
+      const pA = pts[segIdx];
+      const pB = pts[segIdx + 1];
+      const lat = pA[0] + (pB[0] - pA[0]) * localT;
+      const lon = pA[1] + (pB[1] - pA[1]) * localT;
+
+      const partialPts = pts.slice(0, segIdx + 1);
+      partialPts.push([lat, lon]);
+
+      return { lat, lon, partialPts };
+    }
+
+    function renderDynamicFoodGuide(s1, s2, isHaltedAtStop) {
+      const ui = UI_STRINGS[currentLang];
+      const stageLabel = document.getElementById("fg-stage-label");
+      const regionTitle = document.getElementById("fg-region-title");
+      const dishesEl = document.getElementById("fg-dishes");
+      const restosEl = document.getElementById("fg-restaurants");
+      const upcomingEl = document.getElementById("fg-upcoming");
+
+      const activeStop = (!isHaltedAtStop && s2 && s2 !== s1) ? s2 : s1;
+      const st1 = getStopText(s1);
+      const stActive = getStopText(activeStop);
+      const fg = stActive.foodGuide;
+
+      stageLabel.textContent = isHaltedAtStop
+        ? ui.fgCurrentStop(s1.day, st1.haltLabel)
+        : ui.fgApproaching(activeStop.day);
+
+      regionTitle.textContent = fg.region;
+
+      dishesEl.innerHTML = "";
+      fg.dishes.forEach(d => {
+        const span = document.createElement("span");
+        span.className = "menu-pill";
+        span.textContent = d;
+        dishesEl.appendChild(span);
+      });
+
+      restosEl.innerHTML = "";
+      fg.restaurants.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "resto-card";
+        card.innerHTML = `
+          <div class="resto-top">
+            <span class="resto-name">${r.name}</span>
+            <span class="resto-price">${r.price}</span>
+          </div>
+          <div class="resto-dish">${r.dish}</div>
+        `;
+        restosEl.appendChild(card);
+      });
+
+      const nextPreviewStop = isHaltedAtStop ? s2 : stops[Math.min(stops.length - 1, stops.indexOf(s2) + 1)];
+      if (nextPreviewStop && nextPreviewStop !== activeStop) {
+        const stNext = getStopText(nextPreviewStop);
+        upcomingEl.innerHTML = `<strong>${stNext.name}</strong> (${formatDateShort(nextPreviewStop.arrMin)}, ${formatClock(nextPreviewStop.arrMin)}) — ${ui.fgFamousFor} <em>${stNext.foodGuide.dishes.slice(0, 3).join(", ")}</em>.`;
+      } else {
+        upcomingEl.textContent = ui.fgEndMsg;
+      }
+    }
+
+    // Core Simulation State
+    const MAX_MINUTE = 9870;
+    let currentMinute = 0;
+    let isPlaying = false;
+    let speedMultiplier = 0.5;
+    let autoFollow = true;
+    let animFrameId = null;
+    let lastTimestamp = null;
+    let lastCardKey = "";
+    let lastBadgeText = "";
+    let lastPopupStateKey = "";
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      ["en", "hi", "mr"].forEach(l => {
+        document.getElementById(`lang-${l}`).classList.toggle("active", l === lang);
+      });
+
+      const ui = UI_STRINGS[lang];
+      document.getElementById("ui-bus-badge").textContent = ui.busBadge;
+      document.getElementById("ui-main-title").textContent = ui.mainTitle;
+      document.getElementById("ui-sub-title").textContent = ui.subTitle;
+      document.getElementById("lbl-day").textContent = ui.lblDay;
+      document.getElementById("lbl-clock").textContent = ui.lblClock;
+      document.getElementById("lbl-dist").textContent = ui.lblDist;
+
+      document.getElementById("style-roadmap").textContent = ui.mapBtn;
+      document.getElementById("style-hybrid").textContent = ui.satBtn;
+      document.getElementById("style-terrain").textContent = ui.terBtn;
+
+      document.getElementById("tab-current").textContent = ui.tabDetails;
+      document.getElementById("tab-tips").textContent = ui.tabFood;
+      document.getElementById("tab-hotels").textContent = ui.tabStays;
+      document.getElementById("tab-all").textContent = ui.tabStops;
+
+      document.getElementById("btn-gmaps-spot").textContent = ui.gmapsSpot;
+      document.getElementById("btn-gmaps-dir").textContent = ui.gmapsDir;
+      document.getElementById("hdr-activity").textContent = ui.hdrActivity;
+      document.getElementById("hdr-food").textContent = ui.hdrFood;
+      document.getElementById("hdr-sug").textContent = ui.hdrSug;
+      document.getElementById("hdr-next").textContent = ui.hdrNext;
+      document.getElementById("hdr-fg-dishes").textContent = ui.hdrFgDishes;
+      document.getElementById("hdr-fg-restos").textContent = ui.hdrFgRestos;
+      document.getElementById("hdr-fg-upnext").textContent = ui.hdrFgUpnext;
+
+      document.getElementById("btn-play").textContent = isPlaying ? ui.pauseBtn : ui.playBtn;
+      document.getElementById("btn-reset-zoom").textContent = ui.fullRouteBtn;
+      document.getElementById("panel-hotels").innerHTML = HOTELS_HTML[lang];
+
+      stops.forEach((stop, i) => {
+        const st = getStopText(stop);
+        stopMarkers[i].setTooltipContent(`<strong>${ui.dayWord} ${stop.day}:</strong> ${st.name}`);
+      });
+
+      buildDayPills();
+      buildFilterChips();
+      renderStopsList(activeFilterType);
+
+      lastCardKey = "";
+      lastBadgeText = "";
+      lastPopupStateKey = "";
+      setSimulationMinute(currentMinute);
+    }
+
+    function setSimulationMinute(minVal) {
+      currentMinute = Math.max(0, Math.min(MAX_MINUTE, Number(minVal)));
+      document.getElementById("timeline-slider").value = currentMinute;
+
+      const ui = UI_STRINGS[currentLang];
+      let prevIdx = 0;
+      for (let i = 0; i < stops.length; i++) {
+        if (stops[i].arrMin <= currentMinute) {
+          prevIdx = i;
+        } else {
+          break;
+        }
+      }
+      const nextIdx = Math.min(stops.length - 1, prevIdx + 1);
+      const s1 = stops[prevIdx];
+      const s2 = stops[nextIdx];
+      const st1 = getStopText(s1);
+      const st2 = getStopText(s2);
+
+      const isHaltedAtStop = (currentMinute < s1.depMin);
+      let driveRatio = 0;
+      if (!isHaltedAtStop && s2.arrMin > s1.depMin) {
+        driveRatio = Math.max(0, Math.min(1, (currentMinute - s1.depMin) / (s2.arrMin - s1.depMin)));
+      }
+
+      const roadPos = interpolateAlongRoad(prevIdx, driveRatio);
+      const km = Math.round(s1.km + (s2.km - s1.km) * driveRatio);
+      const kmRemainingToNext = Math.max(0, s2.km - km);
+
+      // Update Bus Marker & Live Clock Badge Above Bus
+      const clockStr = formatClock(currentMinute);
+      let badgeLabel = `${clockStr} • ${ui.badgeDriving}`;
+      let modeClass = "";
+
+      if (currentMinute === 0) {
+        badgeLabel = `${clockStr} • ${ui.badgeStart}`;
+      } else if (currentMinute >= MAX_MINUTE) {
+        badgeLabel = `${clockStr} • ${ui.badgeHome}`;
+        modeClass = "halt";
+      } else if (isHaltedAtStop) {
+        badgeLabel = `${clockStr} • ${st1.haltLabel}`;
+        modeClass = (s1.type === "stay") ? "parked" : "halt";
+      }
+
+      busMarker.setLatLng([roadPos.lat, roadPos.lon]);
+      if (badgeLabel !== lastBadgeText) {
+        lastBadgeText = badgeLabel;
+        busMarker.setIcon(buildBusDivIcon(badgeLabel, modeClass));
+      }
+
+      // Traveled polyline
+      const traveledCoords = [];
+      for (let i = 0; i < prevIdx; i++) {
+        const legPts = legRoadPaths[i];
+        if (i === 0) traveledCoords.push(...legPts);
+        else traveledCoords.push(...legPts.slice(1));
+      }
+      if (prevIdx === 0) {
+        traveledCoords.push(...roadPos.partialPts);
+      } else {
+        traveledCoords.push(...roadPos.partialPts.slice(1));
+      }
+      traveledLine.setLatLngs(traveledCoords);
+
+      // Zoom closely onto the moving truck/bus during playback so road curves & towns are crystal clear!
+      if (isPlaying && autoFollow) {
+        const targetZoom = isHaltedAtStop ? 12 : 11;
+        if (map.getZoom() < 10) {
+          map.setView([roadPos.lat, roadPos.lon], targetZoom, { animate: true });
+        } else {
+          map.panTo([roadPos.lat, roadPos.lon], { animate: false });
+        }
+      }
+
+      // Update Desktop Telemetry & Compact Mobile Floating Map HUD
+      const sky = getSkyPhase(currentMinute);
+      document.getElementById("ui-day").textContent = `${ui.dayWord} ${s1.day} • ${formatDateShort(currentMinute)}`;
+      document.getElementById("ui-time").textContent = clockStr;
+      document.getElementById("ui-km").textContent = `${km.toLocaleString()} / 1,350 km`;
+
+      const skyEl = document.getElementById("ui-sky");
+      skyEl.className = `sky-pill ${sky.cls}`;
+      document.getElementById("ui-sky-icon").textContent = sky.icon;
+      document.getElementById("ui-sky-text").textContent = sky.label;
+
+      document.getElementById("hud-day").textContent = `${ui.dayWord} ${s1.day} • ${formatDateShort(currentMinute)}`;
+      document.getElementById("hud-km").textContent = `${km.toLocaleString()} km`;
+      document.getElementById("hud-sky").textContent = `${sky.icon} ${sky.label}`;
+
+      document.body.className = `phase-${sky.key}` + (activeStyleKey === "hybrid" ? " hybrid-mode" : "") + (isPlaying ? " is-playing" : "");
+      traveledLine.setStyle({ color: sky.isNight ? "#38bdf8" : "#0284c7" });
+
+      // Update Day Pills
+      for (let d = 1; d <= 8; d++) {
+        const pill = document.getElementById(`day-pill-${d}`);
+        if (pill) pill.classList.toggle("active", d === s1.day);
+      }
+
+      // 50-KM PROXIMITY SMART POPUP LOGIC:
+      // Show the suggestion card ONLY when:
+      //   1) Bus is halted at a stop (exploring / lunch / dinner / hotel), OR
+      //   2) Bus is within 50 km of the next stop (kmRemainingToNext <= 50), OR
+      //   3) Simulation is paused at start/end.
+      // When driving > 50 km away from the next stop, auto-hide the card so the map is 100% unobstructed!
+      const isWithin50KmOfNext = (!isHaltedAtStop && nextIdx > prevIdx && kmRemainingToNext <= 50);
+      const shouldShowPopup = (currentMinute === 0 || currentMinute >= MAX_MINUTE || isHaltedAtStop || isWithin50KmOfNext);
+      const popupEl = document.getElementById("smart-popup");
+
+      if (!shouldShowPopup) {
+        popupEl.classList.add("hidden-popup");
+      } else {
+        const targetPopupStop = isWithin50KmOfNext ? s2 : s1;
+        const stTarget = getStopText(targetPopupStop);
+        const popupKey = `${currentLang}-${targetPopupStop.arrMin}-${isWithin50KmOfNext ? "near" : "at"}`;
+
+        if (popupKey !== popupDismissedForKey) {
+          popupEl.classList.remove("hidden-popup");
+        }
+
+        if (popupKey !== lastPopupStateKey) {
+          lastPopupStateKey = popupKey;
+          const badgeEl = document.getElementById("popup-badge");
+          if (isWithin50KmOfNext) {
+            badgeEl.className = "popup-badge approaching";
+            badgeEl.textContent = ui.nearStopBanner(stTarget.name.split("(")[0].trim(), kmRemainingToNext);
+          } else {
+            badgeEl.className = "popup-badge";
+            badgeEl.textContent = `${ui.dayWord.toUpperCase()} ${targetPopupStop.day} • ${stTarget.haltLabel}`;
+          }
+          document.getElementById("popup-title").textContent = stTarget.name;
+          document.getElementById("popup-desc").textContent = stTarget.activity;
+          const topDishes = stTarget.foodGuide.dishes.slice(0, 3).join(" • ");
+          const topResto = stTarget.foodGuide.restaurants[0] ? stTarget.foodGuide.restaurants[0].name : "";
+          document.getElementById("popup-food").innerHTML = `🍽️ <strong>${topResto}</strong><br>${topDishes}`;
+        }
+      }
+
+      // Update Full Drawer Contents when stop state changes
+      const cardKey = `${currentLang}-${prevIdx}-${isHaltedAtStop}`;
+      if (cardKey !== lastCardKey) {
+        lastCardKey = cardKey;
+        document.getElementById("card-category").textContent = `${ui.dayWord.toUpperCase()} ${s1.day} • ${st1.category.toUpperCase()}`;
+        document.getElementById("card-title").textContent = st1.name;
+        const timeSpanStr = s1.depMin > s1.arrMin
+          ? `${formatDateShort(s1.arrMin)}, ${formatClock(s1.arrMin)} – ${formatClock(s1.depMin)}`
+          : `${formatDateShort(s1.arrMin)}, ${formatClock(s1.arrMin)}`;
+        document.getElementById("card-time").textContent = timeSpanStr;
+        document.getElementById("card-highway").textContent = st1.highway;
+        document.getElementById("card-activity").textContent = st1.activity;
+        document.getElementById("card-food").textContent = st1.food;
+
+        document.getElementById("btn-gmaps-spot").href =
+          `https://www.google.com/maps/search/?api=1&query=${s1.lat},${s1.lon}`;
+        if (nextIdx > prevIdx) {
+          document.getElementById("btn-gmaps-dir").style.display = "inline-flex";
+          document.getElementById("btn-gmaps-dir").href =
+            `https://www.google.com/maps/dir/?api=1&origin=${s1.lat},${s1.lon}&destination=${s2.lat},${s2.lon}&travelmode=driving`;
+        } else {
+          document.getElementById("btn-gmaps-dir").style.display = "none";
+        }
+
+        const sugUl = document.getElementById("card-suggestions");
+        sugUl.innerHTML = "";
+        st1.suggestions.forEach(item => {
+          const li = document.createElement("li");
+          li.textContent = "• " + item;
+          sugUl.appendChild(li);
+        });
+
+        if (nextIdx > prevIdx) {
+          const legKm = s2.km - s1.km;
+          document.getElementById("card-next").textContent = ui.nextLegFmt(
+            st2.name,
+            legKm,
+            formatClock(s1.depMin),
+            formatClock(s2.arrMin)
+          );
+        } else {
+          document.getElementById("card-next").textContent = ui.endJourneyMsg;
+        }
+
+        stops.forEach((_, idx) => {
+          const el = document.getElementById(`stop-item-${idx}`);
+          if (el) el.classList.toggle("active", idx === prevIdx);
+        });
+
+        renderDynamicFoodGuide(s1, s2, isHaltedAtStop);
+      }
+    }
+
+    function stepAnimation(timestamp) {
+      if (!isPlaying) return;
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      const nextMin = currentMinute + dt * 65 * speedMultiplier;
+      if (nextMin >= MAX_MINUTE) {
+        setSimulationMinute(MAX_MINUTE);
+        pauseSimulation();
+        return;
+      }
+      setSimulationMinute(nextMin);
+      animFrameId = requestAnimationFrame(stepAnimation);
+    }
+
+    function togglePlay() {
+      const ui = UI_STRINGS[currentLang];
+      if (isPlaying) {
+        pauseSimulation();
+      } else {
+        if (currentMinute >= MAX_MINUTE) currentMinute = 0;
+        isPlaying = true;
+        autoFollow = true;
+        lastTimestamp = null;
+        closeFullDrawer();
+        // Zoom right onto the moving bus when playback begins!
+        map.setView(busMarker.getLatLng(), 11, { animate: true });
+        document.getElementById("btn-play").textContent = ui.pauseBtn;
+        document.body.classList.add("is-playing");
+        animFrameId = requestAnimationFrame(stepAnimation);
+      }
+    }
+
+    function pauseSimulation() {
+      isPlaying = false;
+      lastTimestamp = null;
+      document.getElementById("btn-play").textContent = UI_STRINGS[currentLang].playBtn;
+      document.body.classList.remove("is-playing");
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+    }
+
+    function cycleSpeed() {
+      const speeds = [0.25, 0.5, 1, 2];
+      const nextIndex = (speeds.indexOf(speedMultiplier) + 1) % speeds.length;
+      speedMultiplier = speeds[nextIndex];
+      document.getElementById("btn-speed").textContent = `${speeds[nextIndex]}x`;
+    }
+
+    function onScrub(val) {
+      pauseSimulation();
+      popupDismissedForKey = "";
+      setSimulationMinute(val);
+    }
+
+    function switchTab(tabName) {
+      ["current", "tips", "hotels", "all"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("active", t === tabName);
+        document.getElementById(`panel-${t}`).style.display = t === tabName ? "block" : "none";
+      });
+    }
+
+    // Start zoomed in on Varangaon & bus so mobile view is immediately clear and uncluttered
+    setLanguage("en");
+    switchTab("current");
+    setSimulationMinute(0);
+    map.setView([stops[0].lat, stops[0].lon], 10);
+    loadRealHighwayPaths();
+  </script>
+</body>
+</html>
